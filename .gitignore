@@ -1,0 +1,11 @@
+node_modules/
+v[0-9]*/
+__pycache__/
+.DS_Store
+*.blend*
+*.png
+*.log
+Tula.html
+audio/preview.wav
+traffic-check.html
+visibility-check.html

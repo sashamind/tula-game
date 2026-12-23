@@ -1,0 +1,36 @@
+import {bindTouch} from './touch.js'
+import {mouseControls,defaultPitch} from './look.js'
+import {focus,showMural} from '../world/locations.js'
+export function bindInput(state,interaction,canvas){
+ bindTouch(state,interaction,canvas)
+ const release=mouseControls(state,canvas)
+ window.addEventListener('keydown',e=>{
+  if(interaction.active||document.querySelector("#places").open&&e.isTrusted)return
+  if(!e.repeat&&e.code==='KeyF'){
+   interaction.open()
+   if(interaction.active)release()
+   return
+  }
+  if(!e.repeat&&e.code==='KeyG'){
+   state.fullCity=!state.fullCity
+   document.querySelector('#fogHint').textContent=state.fullCity?'G · включить туман':'G · весь город'
+  }
+  if(!e.repeat&&e.code==='KeyM')release()
+  if(['KeyV','KeyB'].includes(e.code)||/^[0-9]$/.test(e.key)){
+   state.pitch=defaultPitch
+   state.course=null
+  }
+  if(!e.repeat&&e.code==='KeyB')showMural(state,state.muralIndex)
+  if(e.code==='KeyV')focus(state,'v')
+  if(/^[0-9]$/.test(e.key))focus(state,Number(e.key))
+  if(!e.repeat&&e.code==='KeyM')state.map=!state.map
+  state.keys[e.code]=1
+ })
+ window.addEventListener('keyup',e=>state.keys[e.code]=0)
+ window.addEventListener('blur',()=>state.keys={})
+ window.addEventListener('wheel',e=>{
+  if(interaction.active||document.querySelector("#places").open&&e.isTrusted)return
+  state.w=Math.min(260,Math.max(14,state.w*Math.exp(e.deltaY*.001)))
+  state.map=false
+ })
+}

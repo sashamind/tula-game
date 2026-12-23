@@ -1,0 +1,19 @@
+{
+  "minWest": 8.5,
+  "maxWest": 209.5,
+  "minSouth": 10.8,
+  "minX": -278,
+  "minY": -185,
+  "origin": [
+    27.5,
+    17.5
+  ],
+  "axis": [
+    0.842,
+    0.54
+  ],
+  "uchetny": {
+    "endWest": 75,
+    "south": 267
+  }
+}
