@@ -2,7 +2,7 @@ import bytes from './concrete.pcm'
 import {decodeSteps} from './bank.js'
 
 export function createFootsteps(){
- let ctx,steps,muted=true,index=0
+ let ctx,steps,walkFilter,muted=false,index=0
  const hint=document.querySelector('#stepHint')
  function unlock(e){
   if(e.type==='keydown'&&e.code==='KeyH'&&!e.repeat&&!document.querySelector('#interaction').open){
@@ -12,6 +12,11 @@ export function createFootsteps(){
   if(muted||!window.AudioContext||e.repeat)return
   if(!ctx){
    ctx=new AudioContext()
+   walkFilter=ctx.createBiquadFilter()
+   walkFilter.type='highshelf'
+   walkFilter.frequency.value=1700
+   walkFilter.gain.value=-5
+   walkFilter.connect(ctx.destination)
    const bank=decodeSteps(bytes)
    function bufferFor(samples){
     const buffer=ctx.createBuffer(1,samples.length,24000)
@@ -29,8 +34,8 @@ export function createFootsteps(){
   const sound=ctx.createBufferSource(),gain=ctx.createGain()
   const bank=state.running?steps.run:steps.walk
   sound.buffer=bank[index++%bank.length]
-  gain.gain.value=state.running ? .375 : .27
-  sound.connect(gain).connect(ctx.destination)
+  gain.gain.value=state.running ? .375 : .22
+  sound.connect(gain).connect(state.running?ctx.destination:walkFilter)
   sound.start()
  }
 }
