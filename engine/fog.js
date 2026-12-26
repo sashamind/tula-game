@@ -18,7 +18,11 @@ export function createFog(T,{scene}){
    shader.uniforms.useDiscovery=enabled
    shader.vertexShader='varying vec2 cityUV;\n'+shader.vertexShader.replace('#include <project_vertex>',`
     #include <project_vertex>
-    vec3 cityPos=(modelMatrix*vec4(transformed,1.)).xyz;
+    vec4 localPos=vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+     localPos=instanceMatrix*localPos;
+    #endif
+    vec3 cityPos=(modelMatrix*localPos).xyz;
     cityUV=(vec2(cityPos.x,-cityPos.z)-vec2(${west}.0,${south}.0))/${size}.0;
    `)
    shader.fragmentShader='varying vec2 cityUV; uniform sampler2D discovery; uniform bool useDiscovery;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`

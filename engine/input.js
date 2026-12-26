@@ -3,9 +3,20 @@ import {mouseControls,defaultPitch} from './look.js'
 import {focus,showMural} from '../world/locations.js'
 export function bindInput(state,interaction,canvas){
  bindTouch(state,interaction,canvas)
+ const menu=document.querySelector('#places')
  const release=mouseControls(state,canvas)
  window.addEventListener('keydown',e=>{
-  if(interaction.active||document.querySelector("#places").open&&e.isTrusted)return
+  if(e.code==='KeyI'){
+   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||interaction.active)return
+   if(menu.open){
+    if(menu.classList.contains('bag-only'))menu.close()
+   }else{
+    release()
+    document.querySelector('#openBag').click()
+   }
+   return
+  }
+  if(interaction.active||menu.open&&e.isTrusted)return
   if(!e.repeat&&e.code==='KeyF'){
    interaction.open()
    if(interaction.active)release()
@@ -29,7 +40,7 @@ export function bindInput(state,interaction,canvas){
  window.addEventListener('keyup',e=>state.keys[e.code]=0)
  window.addEventListener('blur',()=>state.keys={})
  window.addEventListener('wheel',e=>{
-  if(interaction.active||document.querySelector("#places").open&&e.isTrusted)return
+  if(interaction.active||menu.open&&e.isTrusted)return
   state.w=Math.min(260,Math.max(14,state.w*Math.exp(e.deltaY*.001)))
   state.map=false
  })

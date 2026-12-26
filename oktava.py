@@ -97,7 +97,7 @@ def oktava(p):
   s=(j+.5)*L/33
   for f in range(5):glazing(s,-W,.5+3.84*f,4.62,3.01,4,3,-1)
   B(s-2.85,-W-.2,.1,.79,.53,19.41,'a65339')
-  if s>78 or s<12:
+  if s>=80.3 or s<12:
    for f in range(5):glazing(s,0,.7+3.8*f,4.4,2.77,4)
  for j in range(7):
   for f in range(5):
@@ -179,12 +179,13 @@ def oktava(p):
   B(s,d,.2,w,b,.49,wood);B(s,d,.69,w-.62,b-.62,.08,'7da146')
   for j in range(4):B(s,d-b/2-.23*j,.28, w,.214,.39,'d5a062')
   solid(s,d-.35,w,b+.7)
-  if d>15:tree(*xy(s,d))
- for s in [6,12,18,24,30,36]:
+  if (s,d)==(9,34):tree(*xy(4.35,32.45),max_radius=1.52)
+  elif d>15:tree(*xy(s,d))
+ for s in [6,12,18,24,30]:
   for d in [33.5,39.6]:B(s,d,.19,.16,.16,4.6,black)
   B(s,36.55,4.72,.16,6.31,.14,black)
- for d in [33.5,39.6]:B(21,d,4.72,30,.17,.16,black)
- for j in range(72):B(6+j*.42,36.55,4.87,.15,6.23,.12,wood)
+ for d in [33.5,39.6]:B(18,d,4.72,24,.17,.16,black)
+ for j in range(58):B(6+j*.42,36.55,4.87,.15,6.23,.12,wood)
  for s in [14,19,24,28]:
   solid(s,36,2.61,2.37)
   B(s,36,.94,2.55,1.05,.15,wood)
@@ -197,6 +198,9 @@ def oktava(p):
   for e in [-1,1]:B(s+e,24,.2,.11,1.2,.8,steel)
  for s in [27.5,37.5]:
   B(s,42,.13,.51,.55,5.87,black);solid(s,42,.65,.65)
+  B(s,42,.14,.76,.78,.85,brick)
+  B(s,42,5.29,.79,.78,.18,orange)
+  for offset in [-.22,.22]:B(s+offset,42.31,1,.065,.09,4.21,steel)
  B(32.5,42,5.55,10,.5,.38,black)
  for j in range(20):
   B(27.75+.5*j,42,5.9,.05,.1,1.35,black)

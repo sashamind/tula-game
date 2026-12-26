@@ -1,3 +1,7 @@
+import {createArch} from './arch.js'
+import {createPedestrians} from '../characters/pedestrians.js'
+import {roofTrim} from './roofTrim.js'
+import {createWeather} from './weather.js'
 import {bindMusic} from '../audio/ambient.js'
 import {createFootsteps} from '../audio/footsteps.js'
 import {blockPoint} from '../world/navigation.js'
@@ -13,6 +17,7 @@ import {createPlayer} from '../characters/player.js'
 import {focus,showMural} from '../world/locations.js'
 import {createTraffic} from '../traffic.js'
 import {compile} from './content.js'
+import {rememberPosition} from '../saves/position.js'
 import {localProgress} from '../saves/progress.js'
 import {interactions} from '../ui/interactions.js'
 
@@ -30,10 +35,21 @@ async function startCity(g){
  const traffic=createTraffic(T,scene)
  scene.add(g.scene);g.scene.traverse(o=>{if(o.name.includes("Навес")||o.userData.name?.includes("Навес"))canopy=o;if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.side=T.DoubleSide}});renderer.shadowMap.needsUpdate=true
  const updateDaylight=createDaylight(T,world,g.scene,traffic.setLights)
+ const trim=roofTrim(T,scene,g.scene)
+ const pedestrians=createPedestrians(T,scene)
  const updateFog=createFog(T,world)
+ const updateWeather=createWeather(T,world,g.scene,trim)
+ const updateArch=createArch(T,g.scene,trim)
  const interaction=interactions(compile(),state,localProgress())
  bindInput(state,interaction,renderer.domElement)
  const footsteps=createFootsteps()
+ // Explicit preview locations keep their own start and leave the save intact.
+ if(!/^#(?:[0-9]|m[23]?|lane|tram|v|test)$/.test(location.hash)){
+  const save=rememberPosition(state)
+  setInterval(save,1000)
+  window.addEventListener('pagehide',save)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
+ }
  if(/^#m[23]?$/.test(location.hash))showMural(state,Number(location.hash[2]||1)-1)
  if(location.hash==='#lane'){
   const [x,y]=blockPoint(34,260)
@@ -48,20 +64,25 @@ async function startCity(g){
  if(location.hash=='#test'){state.keys.KeyW=1;for(let i=0;i<30;i++)move(state,.04);state.keys={};document.title='Walk '+state.y}
  let clock=new T.Clock()
  function frame(){const dt=Math.min(.1,clock.getDelta());
-  move(state,dt)
+  move(state,dt,pedestrians.people)
   footsteps(state)
   syncView(state,camera,canopy)
   updateDaylight()
   updateFog(state)
+  updateWeather(state,dt)
+  updateArch(state,dt)
   traffic(dt)
+  pedestrians(dt,state)
   draw(state)
   interaction.update()
   requestAnimationFrame(frame)
  }
  frame()
+ requestAnimationFrame(()=>document.querySelector("#loading").hidden=true)
 }
 function failure(err){
  console.error(err)
+ document.querySelector("#loading").textContent="Не удалось загрузить город. Обновите страницу."
  document.getElementById('loc').textContent='Не удалось загрузить город. Откройте Tula.html или проверьте доступность Tula.glb.'
 }
 const loader=new GLTFLoader()
@@ -70,5 +91,6 @@ const ready=g=>startCity(g).catch(failure)
 if(ASSET_INLINE)loader.parse(Uint8Array.from(atob(ASSET_INLINE),c=>c.charCodeAt(0)).buffer,'',ready,failure)
 else loader.load('Tula.glb',ready,e=>{
  const progress=e.total?Math.min(100,Math.round(100*e.loaded/e.total))+'%':(e.loaded/1048576).toFixed(1)+' МБ'
- document.getElementById('loc').textContent='Загрузка · '+progress
+ document.querySelector('#loading span').textContent='Загрузка · '+progress
+ if(e.total)document.querySelector('#loading progress').value=e.loaded/e.total
 },failure)

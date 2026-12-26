@@ -1,3 +1,4 @@
+import {approaches} from '../characters/pedestrians.js'
 import {focus} from '../world/locations.js'
 import {defaultPitch,steering} from './look.js'
 import {ground,blocked,curb,oktavaLocal} from '../world/navigation.js'
@@ -8,9 +9,10 @@ export function createState(){
  state.heading=Math.PI+state.r
  return state
 }
-export function move(state,dt){
+export function move(state,dt,people=[]){
  let {x,y,keys,tick}=state
- const collides=(a,b)=>blocked(a,b,x,y)
+ const personAt=(a,b)=>people.length&&ground(a,b)<1.6&&people.find(p=>approaches(p,x,y,a,b))
+ const collides=(a,b)=>blocked(a,b,x,y)||personAt(a,b)
  let k=(a,b)=>keys[a]||keys[b]||0
  const turn=k('KeyE')-k('KeyQ')
  if(turn){state.r+=dt*turn*1.65;state.manual=.55}
@@ -18,12 +20,21 @@ export function move(state,dt){
  if(state.stick){u=state.stick.u;v=state.stick.v;state.course=null}
  const r=state.stick?state.r:steering(state,u,v,dt)
  const running=state.stick?.run??!!k('ShiftLeft','ShiftRight')
- const speed=(running?11:4.7)*dt/(Math.hypot(u,v)||1),dx=(u*Math.cos(r)-v*Math.sin(r))*speed,dy=(v*Math.cos(r)+u*Math.sin(r))*speed
+ const speed=(running?11:4.7)*(state.boostUntil>Date.now()?1.2:1)*dt/(Math.hypot(u,v)||1),dx=(u*Math.cos(r)-v*Math.sin(r))*speed,dy=(v*Math.cos(r)+u*Math.sin(r))*speed
  // Keep each movement shorter than a tread, including sprinting at low FPS.
  const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.12))
  for(let i=0;i<count;i++){
   const [a,b]=curb(x+dx/count,y+dy/count)
-  if(!collides(a,b)){x=a;y=b}
+  const person=personAt(a,b)
+  if(person){
+   // Project a glancing step onto the tangent instead of sliding on world axes.
+   const nx=x-person.x,ny=y-person.y
+   const tangent=((b-y)*nx-(a-x)*ny)/(nx*nx+ny*ny)
+   const sx=x-ny*tangent,sy=y+nx*tangent
+   if(!collides(sx,sy)){x=sx;y=sy}
+   continue
+  }
+  if(!blocked(a,b,x,y)){x=a;y=b}
   else {
    const [s,d]=oktavaLocal(x,y)
    if(s>29&&s<49&&d>-.7&&d<4.2){

@@ -1,8 +1,10 @@
+import {backpack} from './backpack.js'
 import {nearest} from '../engine/content.js'
 
 export function interactions(points,state,progress){
  const prompt=document.querySelector('#prompt')
  const panel=document.querySelector('#interaction')
+ const shop=points.some(p=>p.offer)?backpack(state):null
  let current,session
  panel.onclose=()=>session?.abort()
  function add(tag,text){
@@ -22,6 +24,7 @@ export function interactions(points,state,progress){
   for(const line of p.dialogue?.lines||[])add('p',line)
   const close=add('button','Закрыть')
   close.onclick=()=>panel.close()
+  if(p.offer){shop(p,add);panel.showModal();return}
   const start=add('button',p.game?'Играть':'Продолжить')
   start.onclick=async()=>{
    start.hidden=true
@@ -46,6 +49,6 @@ export function interactions(points,state,progress){
   if(next===current)return
   current=next
   prompt.hidden=!next
-  if(next)prompt.textContent='F　'+next.title
+  if(next)prompt.textContent=(globalThis.matchMedia?.('(pointer:coarse)').matches?'':'F　')+next.title
  }}
 }

@@ -7,7 +7,7 @@ def draw_crossings():
  def point(w,s):return ox-e*w-n*s,oy+n*w-e*s
  # Road edges, then ends of the paved approaches. Keep the signal poles outside the stripes.
  spans={
-  '345641544':(False,24.2,-11.3,7.8,-16.1,11.5),
+  '345641544':(False,24.2,-11.3,7.8,-16.1,15.1),
   '986147224':(True,17.4,-10,10.2,-21.5,17.5),
   '986147222':(True,-24.6,-9.6,9.3,-19.3,16.4),
   '491869057':(True,200.3,-9.8,10.1,-23.4,17.5),

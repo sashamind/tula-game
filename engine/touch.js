@@ -65,11 +65,19 @@ export function bindTouch(state,interaction,canvas){
  document.addEventListener('visibilitychange',reset)
  window.addEventListener('resize',reset)
  map.onclick=()=>{state.map=!state.map;reset()}
- document.querySelector('#options').onclick=()=>{reset();state.keys={};menu.showModal()}
+ function openMenu(bagOnly){
+  reset()
+  state.keys={}
+  menu.classList.toggle('bag-only',bagOnly)
+  menu.querySelector('strong').textContent=bagOnly?'Рюкзак':'Город Т'
+  menu.showModal()
+ }
+ document.querySelector('#openBag').onclick=()=>openMenu(true)
+ document.querySelector('#options').onclick=()=>openMenu(false)
  document.querySelector('#prompt').onclick=()=>{reset();interaction.open()}
  menu.onclick=e=>{
   const b=e.target.closest('button')
-  if(!b)return
+  if(!b||b.closest("#bag"))return
   if(b.dataset.key){
    const code=b.dataset.key
    window.dispatchEvent(new KeyboardEvent('keydown',{code}))

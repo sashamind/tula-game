@@ -55,9 +55,9 @@ def facade():
   for j in range(13):
    s=(j+.5)*L/13
    for f in range(4):
-    window(s,f*floor+.56,4.24,2.52,0,black)
+    window(s,f*floor+.56,min(4.24,L/13-.84),2.52,0,black)
     for k in (-1,1):P(s+k*1.06,.25,f*floor+.56,.082,.08,2.52,black)
-   P(s-2.52,.11,.5,.5,.48,H-.8,'8f4937')
+   P(s-L/26,.11,.5,.5,.48,H-.8,'8f4937')
  elif sov:
   for j in range(19):
    s=(j+.5)*L/19
@@ -65,13 +65,13 @@ def facade():
     P(s,.07,.29,L/19,.18,6.99,'e3c9b3')
     window(s,.58,2.16,6.12,0,black)
     P(s,.28,3.58,2.25,.1,.18,black)
-    P(s-1.48,.21,.51,.34,.45,6.6,white)
+    P(s-L/38,.21,.51,.34,.45,6.6,white)
    else:
     for f in range(2):window(s,.65+f*floor,1.57,2.75,.28)
    window(s,8.48,1.65,2.53)
   P(mid,.23,7.23,L,.47,.29,white)
  else:
-  width=12.8 if museum else 10.1
+  width=3*L/(9 if museum else 7)
   P(mid,.014,4.15,width,.08,4.15,col)
   for z,d in [(4,.48),(H-.2,.78),(H+.11,.58)]:P(mid,.12,z,L,d,.23,white)
   for j in range(-4 if museum else -3,5 if museum else 4):

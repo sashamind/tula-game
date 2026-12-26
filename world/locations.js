@@ -1,5 +1,5 @@
 import {walk,blockPoint,courtPoint} from './navigation.js'
-const startSpot=[-33,-52,1,44]
+const startSpot=[-33,-52,1,51]
 export const [stopX,stopY]=startSpot
 export function showMural(state,index){
  const [s,d,heading,scale]=[[37.5,-5.3,-.56,52],[49.55,46.6,1.02,34],[72,26,2.58,42]][index]

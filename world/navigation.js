@@ -14,6 +14,15 @@ function onVeranda(s,d){
 }
 
 function ground(a,b){
+ const west=(ox-a)*east+(b-oy)*north,south=(ox-a)*north+(oy-b)*east
+ // Buklya steps follow the angled shopfront.
+ if(Math.abs(west-62)<2.2&&Math.abs(south-244)<3){
+  const u=west-62,v=south-243.84,n=Math.hypot(1,.21)
+  const depth=(v+.21*u)/n
+  if(Math.abs(u-.21*v)<1.475*n&&depth>=1.08&&depth<=2.48)return depth<=2.16?.3:.15
+ }
+ if(Math.abs(west-28)<2.28&&south>=259.78&&south<264.46)
+  return .135*Math.min(3,1+Math.floor((south-259.78)/.35))
  const [along,out]=oktavaLocal(a,b)
  if(onVeranda(along,out))return 5.4
  if(out>=1.55 && out<=3.94 && along>=29.55 && along<48.5){

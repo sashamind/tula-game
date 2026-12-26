@@ -42,7 +42,10 @@ def line(a,b,w,z,c,h=0,o=0):
 def edges(p):return zip(p,p[1:])
 def disk(x,y,z,r,h,c,n=10):prism([(x+r*cos(k*tau/n),y+r*sin(k*tau/n)) for k in range(n)],z,h,c)
 cream='ffedce';dark='324450';glass='446679';iron='394451';red='b85339'
-box(-81,18,-1,610,530,1,'ccbdac')
+extent=max(max(abs(x),abs(y)) for _,_,path in ways for x,y in path)+800
+box(0,0,-1,extent*2,extent*2,1,'ccbdac')
+exec(open('district.py').read())
+exec(open('sovetskaya.py').read())
 for i,t,p in ways:
  if t.get('leisure')=='park' or t.get('landuse')=='grass':prism(p,.01,.095 if i!='515859529' else .005,'91b461' if i!='515859529' else 'e6d3ad')
  if t.get('amenity')=='fountain':
@@ -53,6 +56,11 @@ flush('01 • Площадь и сквер')
 for i,t,p in ways:
  typ=t.get('highway');w={'primary':9,'secondary':8,'tertiary':10,'residential':7,'service':3.7,'unclassified':6,'footway':1.9,'path':1.6,'pedestrian':5}.get(typ)
  if not w:continue
+ # Lenina: keep the walking strip between the shop fronts and curbside furniture.
+ if i=='357794049':
+  p=[p[0],site(15.1,23.9),site(15.1,27.7),site(15.1,102),site(14.55,112),site(14.55,246),*p[3:]]
+ elif i=='1449573250':
+  p=[*p[:-1],site(15.1,27.7)]
  for a,b in edges(p):
   if dist(a,b)<.1:continue
   L=dist(a,b);r=atan2(b[1]-a[1],b[0]-a[0])
@@ -86,7 +94,17 @@ for i,t,p in ways:
  n=max(1,n);floor=3.45 if n>3 else 4.1;H=n*floor+.5
  col={'95936846':'83bfc9','95936832':'d9b891','95936847':'e4b576','173305005':'d89168','95936845':'a6533d','95936835':'a2b8c2'}.get(i,random.choice(pal))
  roof=random.choice(['655e5a','6a7778','936051','566575','9a5542']) if n<=3 else '918e84'
- col={'95936832':'e2b764','173305005':'efd15e','95936847':'c67655','357562770':'914633','175633437':'a5c4d5','175633462':'a5c4d5','175633414':'c2b9a2'}.get(i,col)
+ col={'175633463':'b67265','95936840':'efcb62','95936832':'e2b764','173305005':'efd15e','95936847':'e09270','357562770':'914633','175633437':'a5c4d5','175633462':'a5c4d5','175633414':'c2b9a2'}.get(i,col)
+ if i=='357562770':
+  # Match random draws of the two short elevations.
+  for end in (p[:2],p[2:4]):
+   for j in range(round(dist(*end)/3.35)):
+    for f in range(n):random.choice(range(4))
+    if j%7==2:random.choice(range(3))
+  blocks.append(p)
+  exec(open('central.py').read())
+  central(p)
+  continue
  if i in ('95936851','95936845','175633399'):
   # Keep the existing seeded colour sequence for the rest of the quarter.
   for a,b in edges(p):
@@ -97,6 +115,12 @@ for i,t,p in ways:
   if i=='95936851':noir(p)
   if i=='95936845':octplan=p
   continue
+ if i in ('1449575213','1536413273'):continue # custom kiosks
+ if i in ('95936844','175633482'):
+  gateway(i=='95936844')
+  continue
+ if i=='175633474':n=3;H=12.8;col='c17359'
+ if i=='175633464':col='508663';roof='35635a'
  if i=='175633414' :n=3;H=12.8
  if i in ('95936846','173305005','95936832','95936847'):roof='59616b'
  if gov:
@@ -113,7 +137,32 @@ for i,t,p in ways:
   for z,d,h,c in [(0,.26,.65,'83776c'),(floor,.32,.24,cream),(H-.28,.53,.44,cream),(H+.16,.39,.2,roof)]:line(a,b,d,z,c,h)
   if gov:
    line(a,b,.6,3,glass,H-5)
-   for k in range(31):part(k*L/31,0,0,.65,1.9,H-1,cream)
+   for k in range(31):part(k*L/31,0,0,.65,1.9,H-4,cream)
+   part(L/2,0,H-4,L+2,2.4,4.55,'f2eada')
+   for k in range(31):part(k*L/31,0,H-4,.18,2.64,4.55,'d4caba')
+   part(L/2,16,3,L-31,.42,H-7,glass)
+   continue
+  if (i in ('95936840','95936847','175633463') and (a,b)==(p[0],p[1])) or (i=='95936840' and (a,b)==(p[1],p[2])):
+   if i!='95936847':
+    for j in range(max(1,round(L/3.35))):
+     for f in range(n):random.choice(range(4))
+     if j%7==2:random.choice(range(3))
+   continue
+  if i=='175633464' and (a,b)==(p[4],p[5]):
+   for j in range(round(L/3.35)):
+    for f in range(n):random.choice(range(4))
+    if j%7==2:random.choice(range(3))
+   for j in range(13):
+    s=L*(j+.5)/13
+    for f in range(4):
+     z=.56+3.45*f
+     part(s,0,z,1.76,.36,2.58,cream)
+     part(s,0,z+.12,1.46,.43,2.34,'3c5361')
+     part(s,0,z+1.79,1.5,.51,.08,iron)
+     for k in (range(-3,4) if not f else [0]):part(s+.2*k,0,z+.11,.045,.5,2.36,iron)
+    if j in [0,5,9,12]:
+     for k in range(25):part(s-L/26,0,.4+.53*k,.65,.68,.46,'719979')
+   for z in [3.38,6.83,10.28,13.71]:part(L/2,0,z,L,.82,.22,cream)
    continue
   if facade():continue
   if L<2.1:continue
@@ -122,8 +171,9 @@ for i,t,p in ways:
    s=(j+.5)*L/count
    for f in range(n):
     door=f==0 and j%7==2;z=.21 if door else f*floor+1
-    w=min(L/count*.7,2.4 if f==0 else 1.48);h=2.95 if door else floor-.0-1.42
-    part(s,0,z,w,.16,h,random.choice([glass,dark,'537383','f6c477']))
+    w=min(min(L/count*.7,L/count-1.42) if n<=3 and j in (0,count-1) else L/count*.7,2.4 if f==0 else 1.48);h=2.95 if door else floor-.0-1.42
+    w=max(.55,w)
+    part(s,0,z,w,.16,h,glass if i=='175633474' and f==2 else random.choice([glass,dark,'537383','f6c477']))
     if n<=3:
      part(s,0,z+h,w+.38,.42,.2,cream);part(s,0,z,w+.24,.38,.16,cream)
      part(s,0,z,.095,.24,h,cream)
@@ -153,14 +203,14 @@ for a,b,c,d in [(78,102,81,111),(54,63,88,108),(45,60,44,55),(61,80,43,52)]:
   line(A,B,.12,2.4,glass,1.15)
  flush('По снимку • двор '+str(a))
 
-def tree(x,y):
+def tree(x,y,max_radius=10):
  h=random.uniform(4.6,8.4);disk(x,y,.1,.23,h*.65,'655043',6)
  c=random.choice(['769537','53824a','398061','92ab44','568546','bba832'])
  rings=[]
  for k,(z,w) in enumerate([(.38,.16),(.61,.36),(.9,.28),(1.12,.09)]):
   ring=[]
   for j in range(8):
-   a=j*pi/4+.37*k;r=w*h*random.uniform(.79,1.14);ring.append((x+r*cos(a),y+r*sin(a),h*(z+random.random()*.09)))
+   a=j*pi/4+.37*k;r=min(max_radius,w*h*random.uniform(.79,1.14));ring.append((x+r*cos(a),y+r*sin(a),h*(z+random.random()*.09)))
   if rings:
    for j in range(8):
     face([rings[-1][j-1],rings[-1][j],ring[j]],c);face([rings[-1][j-1],ring[j],ring[j-1]],c)
@@ -190,7 +240,14 @@ for X,Y,u,v,L in [(26,12,-.54,-.84,263),(26,19,-.84,.54,270),(-154,130,-.54,-.84
      if not in_crossing(x+shift*u,y+shift*v):
       x+=shift*u;y+=shift*v
       break
-   if j%30==0:
+   west=(27.5-x)*.842+(y-17.5)*.54
+   south=(27.5-x)*.54+(17.5-y)*.842
+   if (219<west<230 and 18<south<56) or (205<west<210 and 28<south<38) or (9<west<15 and min(abs(south-s) for s in [36,62,96])<5):continue
+   # Keep the shopfronts clear, planting the trees on the opposite verge.
+   if Y==19 and side==1 and 115<west<180 and j%30:
+    if random.random()<.77:tree(x+v*32+u*5,y-u*32+v*5)
+   elif j%30==0:
+    if Y==19 and side==1 and j==120:x-=6*u;y-=6*v
     disk(x,y,.1,.14,5,iron,6);disk(x,y,5,.45,.65,'ffd689',6);disk(x,y,5.65,.55,.18,iron,6)
    elif random.random()<.77:tree(x,y)
    if random.random()<.37:
@@ -211,6 +268,7 @@ exec(open('park.py').read())
 exec(open('murals.py').read())
 exec(open('oktava.py').read())
 oktava(octplan)
+street_work()
 exec(open('boundaries.py').read())
 street_barriers()
 json.dump(blocks,open('walls.json','w'))

@@ -34,7 +34,8 @@ export function createFootsteps(){
   const sound=ctx.createBufferSource(),gain=ctx.createGain()
   const bank=state.running?steps.run:steps.walk
   sound.buffer=bank[index++%bank.length]
-  gain.gain.value=state.running ? .375 : .22
+  const distanceGain=(60/(state.w+16))**1.25
+  gain.gain.value=(state.running ? .1875 : .11)*distanceGain
   sound.connect(gain).connect(state.running?ctx.destination:walkFilter)
   sound.start()
  }
