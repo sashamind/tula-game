@@ -41,7 +41,7 @@ const silhouettes=parts.map(body=>layers.map((material,index)=>{
  return proxy
 }))
 const outlineScale=new T.Matrix4()
-function draw(visible){
+function draw(visible,interior){
  keyLight.position.copy(sun.position)
  keyLight.target.position.copy(sun.target.position)
  keyLight.color.copy(sun.color)
@@ -49,8 +49,13 @@ function draw(visible){
  fill.color.copy(sky.color).lerp(neutral,.32)
  fill.groundColor.copy(sky.groundColor)
  fill.intensity=Math.max(.56,sky.intensity)
+ if(interior){
+  fill.color.setHex(0xfffaf0);fill.groundColor.setHex(0xb5b3b0)
+  fill.intensity=.8;keyLight.intensity=.5
+  keyLight.color.setHex(0xffefd7)
+ }
  renderer.clear()
- renderer.render(scene,camera)
+ renderer.render(interior?.scene??scene,camera)
  if(!visible)return
  hero.updateMatrixWorld(true)
  const padding=Math.min(.18,Math.max(.05,1.8*camera.right*2/innerWidth))
@@ -73,6 +78,6 @@ return function render(state){
  ring.rotation.z=heading
  ring.scale.setScalar(12*(camera.right-camera.left)/window.innerWidth)
  ring.position.set(x,elevation+.22,-y)
- draw(state.visible!==false)
+ draw(state.visible!==false,state.interior)
 }
 }

@@ -22,6 +22,7 @@ export function interactions(points,state,progress,story){
  function open(){
   const p=nearest(points,state)
   if(!p||panel.open)return
+  if(p.travel){p.travel();return}
   state.keys={}
   if(p.local||p===story?.person||p===story?.friend||p.npc)state.sound?.('talk')
   else if(p.offer)state.sound?.('shop')

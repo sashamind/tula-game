@@ -2,12 +2,14 @@ import {walk,blockPoint,courtPoint} from './navigation.js'
 const startSpot=[-33,-52,1,51]
 export const [stopX,stopY]=startSpot
 export function showMural(state,index){
+ state.interior=null
  const [s,d,heading,scale]=[[37.5,-5.3,-.56,52],[49.55,46.6,1.02,34],[72,26,2.58,42]][index]
  state.x=-219.67184-.531251*s+.847215*d
  state.y=-72.51195-.847215*s-.531251*d
  state.r=heading;state.w=scale;state.map=false;state.muralIndex=(index+1)%3
 }
 export function focus(state,k){
+ state.interior=null
  if(k==='v'){
   state.x=-219.67184-.531251*40.3-.847215*4.85
   state.y=-72.51195-.847215*40.3+.531251*4.85

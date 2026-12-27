@@ -27,6 +27,7 @@ export function bindInput(state,interaction,canvas){
    if(!e.repeat&&!state.map)state.jumpRequested=true
    return
   }
+  if(state.interior&&e.code==='KeyM'){state.interior.exit();release();return}
   if(!e.repeat&&e.code==='KeyM')release()
   if(['KeyV','KeyB'].includes(e.code)||/^[0-9]$/.test(e.key)){
    state.pitch=defaultPitch

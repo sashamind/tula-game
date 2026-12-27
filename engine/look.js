@@ -29,7 +29,10 @@ export function mouseControls(state,canvas){
  }
  document.addEventListener('pointerlockchange',()=>{dragging=false;update()})
  document.addEventListener('pointerlockerror',()=>{fallback=true;update()})
- canvas.addEventListener('mousedown',e=>{
+ window.addEventListener('mousedown',e=>{
+  // A negative stacking order can send clicks on the scene to the page background.
+  if(e.target!==canvas&&e.target!==document.body&&e.target!==document.documentElement)return
+  if(document.querySelector('dialog[open]'))return
   if(e.button!==0||state.map||locked())return
   dragging=true
   if(!canvas.requestPointerLock){fallback=true;update();return}

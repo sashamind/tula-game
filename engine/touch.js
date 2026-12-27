@@ -67,7 +67,7 @@ export function bindTouch(state,interaction,canvas){
  document.querySelector('#jump').onclick=()=>{
   if(!state.map&&!interaction.active&&!menu.open)state.jumpRequested=true
  }
- map.onclick=()=>{state.map=!state.map;reset()}
+ map.onclick=()=>{if(state.interior)state.interior.exit();else state.map=!state.map;reset()}
  function openMenu(bagOnly){
   reset()
   state.keys={}

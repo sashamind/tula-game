@@ -1,3 +1,5 @@
+import {portals} from './oktavaInterior.js'
+import {buildHall,entryFrames} from './oktavaHall.js'
 import {arrival,needsArrival,introKey} from './arrival.js'
 import {energyDisplay} from '../ui/energy.js'
 import {streetScenes,streetKey} from '../quests/street.js'
@@ -54,7 +56,9 @@ async function startCity(g){
  const updateFog=createFog(T,world)
  const updateWeather=createWeather(T,world,g.scene,trim,square)
  const updateArch=createArch(T,g.scene,trim)
- const interaction=interactions([...compile(),...coffeePoints,story.person,story.friend,...street.points],state,localProgress(),story)
+ entryFrames(T,scene)
+ const hall=portals(state,()=>buildHall(T,g.scene),coffeePoints.find(p=>p.id==='volna'))
+ const interaction=interactions([...hall.points,...compile(),...coffeePoints,story.person,story.friend,...street.points],state,localProgress(),story)
  let intro
  function control(){
   intro=null
@@ -82,9 +86,9 @@ async function startCity(g){
   location.reload()
  }
  // Explicit preview locations keep their own start and leave the save intact.
- if(!/^#(?:[0-9]|m[23]?|lane|tram|v|test)$/.test(location.hash)){
+ if(!/^#(?:[0-9]|m[23]?|oktava(?:-yard|-windows|-books|-lab|-coffee|-glass|-foyer|-stairs|-museum)?|lane|tram|v|test)$/.test(location.hash)){
   const persist=rememberPosition(state)
-  const save=()=>{if(!restarting&&!intro)persist()}
+  const save=()=>{if(!restarting&&!intro&&!state.interior)persist()}
   setInterval(save,1000)
   window.addEventListener('pagehide',save)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
@@ -101,9 +105,39 @@ async function startCity(g){
  if(location.hash==='#v')focus(state,'v')
  if(/^#[0-9]$/.test(location.hash))focus(state,Number(location.hash.slice(1)))
  if(location.hash=='#test'){state.keys.KeyW=1;for(let i=0;i<30;i++)move(state,.04);state.keys={};document.title='Walk '+state.y}
+ const previews={
+  '#oktava':[10.2,18.5,1.36,29],
+  '#oktava-windows':[25.35,20.9,.13,24],
+  '#oktava-books':[49.65,21.65,-.05,20],
+  '#oktava-lab':[63.5,22,.04,21],
+  '#oktava-coffee':[8.6,4.45,.64,19],
+  '#oktava-yard':[15.65,5.55,Math.PI-.07,24],
+  '#oktava-glass':[15.6,5.3,.15,18],
+  '#oktava-foyer':[15.5,13.65,Math.PI,19],
+  '#oktava-stairs':[76.8,12.25,-1.12,18],
+  '#oktava-museum':[74.8,14.4,-Math.PI/2,24]
+ }
+ const preview=previews[location.hash]
+ if(preview){
+  hall.enter(37.2)
+  const [x,y,r,w]=preview
+  Object.assign(state,{x,y,r,w,heading:Math.PI+r,pitch:y>20?.36:.44})
+ }
  let clock=new T.Clock()
  function frame(){const dt=Math.min(.1,clock.getDelta());
   updateDaylight(state)
+  if(state.interior){
+   state.w=Math.min(34,state.w)
+   move(state,dt)
+   updateEnergy()
+   audio.update(state)
+   syncView(state,camera)
+   state.interior.update(state,dt)
+   draw(state)
+   interaction.update()
+   requestAnimationFrame(frame)
+   return
+  }
   street.update(state.hour)
   const opening=intro?.(dt)
   if(!opening)move(state,dt,collisions)

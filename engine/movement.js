@@ -13,7 +13,8 @@ export function createState(){
 export function move(state,dt,people=[]){
  let {x,y,keys,tick}=state
  const personAt=(a,b)=>people.length&&ground(a,b)<1.6&&people.find(p=>approaches(p,x,y,a,b))
- const collides=(a,b)=>blocked(a,b,x,y)||personAt(a,b)
+ const wall=state.interior?.blocked??blocked
+ const collides=(a,b)=>wall(a,b,x,y)||personAt(a,b)
  let k=(a,b)=>keys[a]||keys[b]||0
  const turn=k('KeyE')-k('KeyQ')
  if(turn){state.r+=dt*turn*1.65;state.manual=.55}
@@ -26,7 +27,7 @@ export function move(state,dt,people=[]){
  // Keep each movement shorter than a tread, including sprinting at low FPS.
  const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.12))
  for(let i=0;i<count;i++){
-  const [a,b]=curb(x+dx/count,y+dy/count)
+  const [a,b]=state.interior?[x+dx/count,y+dy/count]:curb(x+dx/count,y+dy/count)
   const person=personAt(a,b)
   if(person){
    // Project a glancing step onto the tangent instead of sliding on world axes.
@@ -36,7 +37,7 @@ export function move(state,dt,people=[]){
    if(!collides(sx,sy)){x=sx;y=sy}
    continue
   }
-  if(!blocked(a,b,x,y)){x=a;y=b}
+  if(!wall(a,b,x,y)){x=a;y=b}
   else {
    const [s,d]=oktavaLocal(x,y)
    if(s>29&&s<49&&d>-.7&&d<4.2){
@@ -61,7 +62,7 @@ export function move(state,dt,people=[]){
  const previous=Math.floor(tick/Math.PI)
  stamina(state,dt,running,moving,effect)
  if(moving)tick+=Math.PI*distance/(running?3.2:2.1)
- const elevation=ground(x,y)
+ const elevation=state.interior?(state.interior.height?.(x,y)??0):ground(x,y)
  let velocity=state.jumpVelocity||0
  if(state.jumpRequested&&!state.jumpHeight&&!state.map)velocity=6*Math.sqrt(1+effect.jump/100)
  state.jumpRequested=false

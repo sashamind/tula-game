@@ -94,7 +94,8 @@ def facade():
    line(xyz(start,.5,H)[:2],xyz(mid,.5,H)[:2],.1,H,white,.13)
    face([xyz(start,.51,H+.25),xyz(mid,.51,H+3.06),xyz(mid,-5,H+2.7),xyz(start,-5,H+.25)],roof)
   P(mid,.76,3.35,3.16,1.62,.16,iron)
-  if museum:
+  # The Lenina stop already has its own shelter in district.street_work.
+  if museum and dist(xyz(mid+4,4.65,0)[:2],site(11,96))>=4:
    P(mid+4,4.65,2.74,9,2.5,.19,'715953')
    for k in range(5):P(mid+k*2,4.03,.15,.13,.14,2.59,iron)
  return True

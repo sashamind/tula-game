@@ -51,6 +51,10 @@ export function winterSquare(T){
   box(X,.4,Z,1.4,.8,1.4,blue)
   bulb(X,10,Z,.55,white)
  }
+ // Shift the tree and its illuminated arches east before adding the rinks.
+ for(const batch of [solid,lit]){
+  for(let i=0;i<batch.length;i+=6)batch[i]+=11
+ }
  function rink(z,w,d){
   const path=new T.Shape(),u=w/2,v=d/2,r=4
   path.moveTo(-u+r,-v)

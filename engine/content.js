@@ -38,7 +38,7 @@ export function nearest(points,state){
  if(state.map)return
  let best, distance=Infinity
  for(const p of points){
-  if(p.hidden||p.radius<=0)continue
+  if(!!p.indoor!==!!state.interior||p.hidden||p.radius<=0)continue
   const d=Math.hypot(p.x-state.x,p.y-state.y)
   if(d<=p.radius&&d<distance&&Math.abs(p.elevation-state.elevation)<1){
    best=p

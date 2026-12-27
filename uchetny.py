@@ -48,27 +48,43 @@ def uchetny(dw,ds):
  plaque(64+dw,214.99+ds,2.36,'КИНО',2.2,0,dark,.66)
  for j in range(4):festoon(59+dw,230+ds-j*3.7,76+dw,227+ds-j*3.6,4.26+j*.24)
  flush('Учётный • Двор и буккроссинг')
- # Shopfronts follow the two angled facades.
- for w,name,c in [(62,None,dark),(68,'АЛМАПРИНТ','743c34'),(74,'МАСТЕР-71','354655'),(84,'JAWSSPOT','452d29'),(94,'КБ','a12f2c')]:
-  s=front(w) if w<80 else 240.2-.225*(w-80)
-  r=angle-atan(.21)
-  if w==62:
-   buklya(w,s,r)
-   continue
-  def board(z,width,h,off,color):
-   box(*site(w,s+off),z,width,.12,h,color,r)
-  board(.18,5.56,3.83,1.12,c)
-  board(.28,4.88,2.64,1.23,'384957')
-  for k in [-2,-1,0,1,2]:tile(w+k,s+1.33-.21*k,.26,.085,.12,2.69,cream)
-  if name:plaque(w,s+1.48,3.47,name,5.12,r-angle,c,.78)
+ # Use the actual closing edge of the KB building, from the east corner westwards.
+ plan=next(p for ident,_,p in ways if ident=='175633474')
+ A,B=plan[-2:]
+ length=dist(A,B)
+ heading=atan2(A[1]-B[1],A[0]-B[0])
+ def along(point):
+  return (27.5-point[0])*cos(angle)+(17.5-point[1])*sin(angle)
+ def shop(w,name,c):
+  slope=atan(.21)
+  s=front(w)
   if w>80:
-   box(*site(w,s+.42),4.18,9.97,1.44,8.35,'bc7057',r)
+   slope=angle-heading
+   t=(w-along(A))/(along(B)-along(A))
+   s=(17.5-A[1])*cos(angle)-(27.5-A[0])*sin(angle)-t*length*sin(slope)
+  r=angle-slope
+  # Local x follows the wall. Depth is measured outwards from its face.
+  def at(x,d):
+   return w+x*cos(slope)+d*sin(slope),s-x*sin(slope)+d*cos(slope)
+  def panel(x,depth,z,width,thickness,h,color):
+   box(*site(*at(x,depth)),z,width,thickness,h,color,r)
+  panel(0,.15,.14,5.56,.42,3.98,c)
+  panel(0,.38,.28,4.88,.12,2.64,'384957')
+  for k in range(-2,3):panel(k,.47,.26,.085,.12,2.69,cream)
+  plaque(*at(0,.46),3.47,name,5.12,r-angle,c,.78)
+  if w>80:
    for k in [-2.3,0,2.3]:
     for z in [4.95,9.01]:
-     tile(w+k,s+1.43-.21*k,z,1.5,.51,2.61,cream)
-     tile(w+k,s+1.6-.21*k,z+.13,1.29,.35,2.34,'4b6072')
-     tile(w+k,s+1.8-.21*k,z+.13,.066,.08,2.34,cream)
-   board(12.54,7.62,.26,1.25,cream)
+     panel(k,.35,z,1.5,.18,2.61,cream)
+     panel(k,.46,z+.13,1.29,.08,2.34,'4b6072')
+     panel(k,.52,z+.13,.066,.08,2.34,cream)
+   panel(0,.33,12.54,7.62,.16,.26,cream)
+ buklya(62,front(62),angle-atan(.21))
+ # Continuous brick facing with its back embedded in the masonry.
+ box((A[0]+B[0])/2+.13*sin(heading),(A[1]+B[1])/2-.13*cos(heading),
+     .12,length,.36,12.45,'bc7057',heading)
+ for w,name,c in [(68,'АЛМАПРИНТ','743c34'),(74,'МАСТЕР-71','354655'),(84,'JAWSSPOT','452d29'),(94,'КБ','a12f2c')]:
+  shop(w,name,c)
  for w in [62,65,68,71,74,77,83,86,89,92]:
   s=front(w)+5.59
   paint=[cream,'435669','777c85','833b36'][w%4]

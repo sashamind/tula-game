@@ -13,6 +13,22 @@ canvas{display:block;touch-action:none}
 #places button,#mobile button{margin:0;padding:9px 12px;border:0;border-radius:12px;background:#344850;color:white;font:600 14px system-ui;min-height:44px}
 #places aside button{background:#ffcb65;color:#152830;font-size:13px}
 #places button:active,#mobile button:active{background:#936020}
+/* Tilt-shift: keep the city and its blur below all HUD elements. */
+body{isolation:isolate}
+body>canvas{position:relative;z-index:-1}
+body::after{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+ --lens:blur(clamp(2.5px,.55vmin,5.5px));
+ --falloff:radial-gradient(ellipse 66% 50% at 50% 50%,transparent 23%,#0003 42%,#000c 82%,black 105%);
+ -webkit-backdrop-filter:var(--lens);
+ backdrop-filter:var(--lens);
+ -webkit-mask-image:var(--falloff);
+ mask-image:var(--falloff);
+}
 @media (pointer:coarse),(max-width:799px){
  body{user-select:none;-webkit-user-select:none;overscroll-behavior:none;--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--t:max(12px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom))}
  footer,#fogHint,#musicHint,#stepHint{display:none}
