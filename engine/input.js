@@ -22,9 +22,10 @@ export function bindInput(state,interaction,canvas){
    if(interaction.active)release()
    return
   }
-  if(!e.repeat&&e.code==='KeyG'){
-   state.fullCity=!state.fullCity
-   document.querySelector('#fogHint').textContent=state.fullCity?'G · включить туман':'G · весь город'
+  if(e.code==='Space'){
+   e.preventDefault()
+   if(!e.repeat&&!state.map)state.jumpRequested=true
+   return
   }
   if(!e.repeat&&e.code==='KeyM')release()
   if(['KeyV','KeyB'].includes(e.code)||/^[0-9]$/.test(e.key)){

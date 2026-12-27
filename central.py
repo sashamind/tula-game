@@ -6,7 +6,12 @@ def central(p):
  def B(s,d,z,w,b,h,c,solid=False):
   box(*xy(s,d),z,w,b,h,c,a)
   if solid:blocks.append([xy(s+i*w/2,d+j*b/2) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1),(-1,-1)]])
- ink='30323a';ivory='f5e8d7';steel='536376';red='dc4237'
+ ink='30323a';ivory='e4e6e2';steel='536376';red='dc4237'
+ # Front pavement and curb, up to the two courtyard entrances.
+ B(L/2,1.76,.075,L,3.52,.083,'a4a19a')
+ for j in range(ceil(L)):
+  step=L/ceil(L)
+  B((j+.5)*step,3.51,.075,step-.018,.18,.1,'bebbb1')
  def label(s,d,z,text,width,turn=pi):
   r=a+turn
   curve=bpy.data.curves.new(text,'FONT')
@@ -17,8 +22,8 @@ def central(p):
   bpy.context.view_layer.update();k=width/obj.dimensions.x;obj.scale=(k,k,k)
   curve.materials.append(M[ivory]);bpy.context.view_layer.objects.active=obj
   obj.select_set(True);bpy.ops.object.convert(target='MESH');obj.select_set(False)
- B(L/2,-W/2,0,L,W,4.6,'a45140')
- B(L/2,-W/2,4.6,L,W,10.2,'784636')
+ B(L/2,-W/2,0,L,W,4.6,'924d3c')
+ B(L/2,-W/2,4.6,L,W,10.2,'68564b')
  for z in [4.45,14.67]:B(L/2,-W/2,z,L+.42,W+.42,.2,ivory)
  B(L/2,-W/2,14.9,L,W,.24,steel)
  for side,d in [(1,0),(-1,-W)]:
@@ -26,15 +31,18 @@ def central(p):
    s=(j+.5)*L/14
    for f in range(4):
     z=.31 if not f else 4.99+(f-1)*3.24
-    h=3.23 if not f else 2.71
+    h=3.32 if not f else 2.71
     B(s,d+side*.08,z,4.39,.18,h,ink)
     for k in range(4):
      B(s+(k-1.5)*1.07,d+side*.19,z+.08,1,.06,h-.16,['496580','60829a','405972','7895a8'][(k//2+j+f)%4])
-    B(s,d+side*.24,z+.69*h,4.38,.07,.08,ink)
+    for mullion in [-1.07,0,1.07]:
+     B(s+mullion,d+side*.237,z+.04,.066,.058,h-.08,ink)
+    B(s,d+side*.24,z+.69*h,4.38,.07,.065,ink)
     B(s,d+side*.16,z-.09,4.55,.38,.11,steel)
    B(s-L/28,d+side*.14,.16,.38,.34,14.48,'884739')
  for s in [2.55,L-2.55]:
-  B(s,.72,3.55,4.82,1.58,.26,ivory)
+  B(s,.79,3.55,4.82,1.58,.22,ivory)
+  B(s,.86,3.78,4.94,1.72,.085,ivory)
   B(s,.32,.2,2.4,.21,3.32,ink)
   for t in [-.56,.56]:B(s+t,.45,.32,1.02,.08,2.38,'40596a')
   B(s+2,.36,3.59,1.14,.18,.61,'215db0')
@@ -58,10 +66,24 @@ def central(p):
   else:outline.append((d+1.55,10.6))
   outline.append((d,10.6+h))
   face([(*xy(-.16,t),z) for t,z in reversed(outline)],c)
- # Orange portal and painted curling dragon on the courtyard end.
+ # Cylindrical shop signs and rain pipes project from the street elevation.
+ for s in [8,21,34,48,61]:
+  B(s,.37,4.89,.075,.64,.078,ink)
+  for j in range(20):
+   t,t2=j*tau/20,(j+1)*tau/20
+   for side in [-1,1]:
+    face([(*xy(s+side*.06,.84),4.89),
+          (*xy(s+side*.06,.84+.34*cos(t)),4.89+.34*sin(t)),
+          (*xy(s+side*.06,.84+.34*cos(t2)),4.89+.34*sin(t2))],
+         'a9b749' if s==21 else '315365')
+ for s in [5,36,65]:
+  B(s,.38,.22,.11,.14,14.4,'524c4a')
+ # Orange panelled portal and painted curling dragon on the courtyard end.
  B(L+.18,-9,.2,.4,13,9.1,ivory)
  B(L+.41,-9,.25,.1,11.9,8.52,'ed852c')
  for j in range(10):B(L+.48,-14.7+j*1.26,.25,.06,.045,8.5,'bf602b')
+ for j in range(1,7):B(L+.48,-9,.25+j*1.22,.06,11.86,.035,'b86734')
+ B(L+.025,-12,9.3,.092,23.8,5.25,'4b6269')
  # Split all paint contours at intersections and colour each triangle once.
  from mathutils.geometry import delaunay_2d_cdt
  vertices=[];contours=[];palette=[]
@@ -84,26 +106,46 @@ def central(p):
   for (_,color),poly in reversed(sorted(zip(palette,polygons))):
    if sum((b>cy)!=(d>cy) and cx<a+(cy-b)*(c-a)/(d-b)
           for (a,b),(c,d) in edges(poly+poly[:1]))%2:
-    face([(*xy(L+.08,pts[k].x),pts[k].y) for k in tri],color)
+    face([(*xy(L+.085,pts[k].x),pts[k].y) for k in tri],color)
     break
  flush('Тройка • Дракон')
  label(-.23,-6,9.38,'Тройка',5.38,-pi/2)
  for s in [2.55,L-2.55]:label(s+2,.49,3.9,'24В',.79)
  label(L-2.55,.55,3.15,'ВХОД',1.45)
  label(L-8,.34,3.97,'БУРГЕРЫ',3.3)
- # Four mapped lift gates, each perpendicular to its driveway.
- for key in ['10768060847','11908227383','11908227387','12000549550']:
-  X,Y=nodes[key];s=(X-x)*u+(Y-y)*v;d=(Y-y)*u-(X-x)*v
-  B(s-1.83,d,.08,.42,.45,1.23,red,True)
-  B(s-1.83,d,1.31,.45,.48,.12,ink)
-  B(s,d,1.12,3.72,.12,.17,ivory,True)
-  for j in range(6):B(s-1.45+.6*j,d,1.115,.26,.14,.18,red)
-  B(s+1.82,d,.08,.13,.16,1.04,ink)
+ # OSM barrier nodes and the next mapped point towards the lane.
+ for gate,approach,width in [
+  ('10768060847','10768060846',3.7),
+  ('11908227383','11908227382',3.7),
+  ('11908227387','11908227386',3.7),
+  ('12000549550','12000549549',4.6),
+ ]:
+  X,Y=nodes[gate]
+  A,D=nodes[approach]
+  angle=atan2(D-Y,A-X)+pi/2
+  # The gate by the Troika corner sits at the mouth, by the end of the curb.
+  if gate=='12000549550':
+   X,Y=(X+A)/2,(Y+D)/2
+  U,V=cos(angle),sin(angle)
+  def gate_box(offset,z,w,depth,h,color,solid=False):
+   cx,cy=X+offset*U,Y+offset*V
+   box(cx,cy,z,w,depth,h,color,angle)
+   if solid:
+    p=[(cx+i*w/2*U-j*depth/2*V,cy+i*w/2*V+j*depth/2*U)
+       for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+    blocks.append(p+p[:1])
+  gate_box(-width/2,.065,.44,.47,.97,'d65b2d',True)
+  gate_box(-width/2,1.035,.45,.48,.12,ink)
+  gate_box(0,.98,width,.13,.115,ivory,True)
+  for j in range(6):
+   gate_box(width*((j+.5)/6-.5),.979,.26,.143,.117,red)
+  gate_box(width/2,.065,.13,.17,.915,ink,True)
  flush('Центральный • Шлагбаумы')
  for s in [7,13,19,25,31,37,43,49,55,61]:
   for d in [4.69,11.74]:
    if d>10 and s==37:continue # park access road
    c=[ivory,'7d8996','41454c','496080','c3c6cc'][(s+int(d))%5]
+   B(s-2.7,d,.105,.055,2.1,0,'cbc9c1')
    B(s,d,.36,4.36,1.83,.77,c,True)
    B(s,d,1.13,2.73,1.7,.54,'344655')
    B(s,d,1.67,2.41,1.72,.1,c)

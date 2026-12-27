@@ -1,10 +1,11 @@
+import {bonuses,stamina} from './drinks.js'
 import {approaches} from '../characters/pedestrians.js'
 import {focus} from '../world/locations.js'
 import {defaultPitch,steering} from './look.js'
 import {ground,blocked,curb,oktavaLocal} from '../world/navigation.js'
 
 export function createState(){
- const state={fullCity:true,keys:{},tick:0,muralIndex:0,pitch:defaultPitch,manual:0,course:null}
+ const state={energy:1,effects:{},fullCity:true,keys:{},tick:0,muralIndex:0,pitch:defaultPitch,manual:0,course:null}
  focus(state,2)
  state.heading=Math.PI+state.r
  return state
@@ -19,8 +20,9 @@ export function move(state,dt,people=[]){
  let u=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),v=k('KeyW','ArrowUp')-k('KeyS','ArrowDown')
  if(state.stick){u=state.stick.u;v=state.stick.v;state.course=null}
  const r=state.stick?state.r:steering(state,u,v,dt)
- const running=state.stick?.run??!!k('ShiftLeft','ShiftRight')
- const speed=(running?11:4.7)*(state.boostUntil>Date.now()?1.2:1)*dt/(Math.hypot(u,v)||1),dx=(u*Math.cos(r)-v*Math.sin(r))*speed,dy=(v*Math.cos(r)+u*Math.sin(r))*speed
+ const effect=bonuses(state)
+ const running=!state.tired&&(state.stick?.run??!!k('ShiftLeft','ShiftRight'))
+ const speed=(running?11:4.7)*(1+effect.speed/100)*dt/(Math.hypot(u,v)||1),dx=(u*Math.cos(r)-v*Math.sin(r))*speed,dy=(v*Math.cos(r)+u*Math.sin(r))*speed
  // Keep each movement shorter than a tread, including sprinting at low FPS.
  const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.12))
  for(let i=0;i<count;i++){
@@ -57,7 +59,15 @@ export function move(state,dt,people=[]){
  // One contact per half cycle. Teleports happen before move() and add no distance.
  if(!state.moving)tick=Math.PI*.84
  const previous=Math.floor(tick/Math.PI)
+ stamina(state,dt,running,moving,effect)
  if(moving)tick+=Math.PI*distance/(running?3.2:2.1)
- const footfall=Math.floor(tick/Math.PI)>previous
- Object.assign(state,{x,y,tick,moving,running,footfall,elevation:ground(x,y)})
+ const elevation=ground(x,y)
+ let velocity=state.jumpVelocity||0
+ if(state.jumpRequested&&!state.jumpHeight&&!state.map)velocity=6*Math.sqrt(1+effect.jump/100)
+ state.jumpRequested=false
+ const height=(state.jumpHeight||0)+(state.elevation??elevation)-elevation
+ state.jumpHeight=velocity||state.jumpHeight?Math.max(0,height+velocity*dt-10*dt*dt):0
+ state.jumpVelocity=state.jumpHeight?velocity-20*dt:0
+ const footfall=!state.jumpHeight&&Math.floor(tick/Math.PI)>previous
+ Object.assign(state,{x,y,tick,moving,running,footfall,elevation})
 }

@@ -1,10 +1,12 @@
+import {closedHours} from '../quests/street.js'
+import {touristDialogue} from './tourist.js'
 import {backpack} from './backpack.js'
 import {nearest} from '../engine/content.js'
 
-export function interactions(points,state,progress){
+export function interactions(points,state,progress,story){
  const prompt=document.querySelector('#prompt')
  const panel=document.querySelector('#interaction')
- const shop=points.some(p=>p.offer)?backpack(state):null
+ const {shop,trades}=points.some(p=>p.offer)?backpack(state):{}
  let current,session
  panel.onclose=()=>session?.abort()
  function add(tag,text){
@@ -13,6 +15,7 @@ export function interactions(points,state,progress){
   panel.append(element)
   return element
  }
+ const tourist=story&&touristDialogue(story,panel,add,state,trades)
  function open(){
   const p=nearest(points,state)
   if(!p||panel.open)return
@@ -20,11 +23,28 @@ export function interactions(points,state,progress){
   session=new AbortController()
   const {signal}=session
   panel.replaceChildren()
+  if(p===story?.person){tourist.talk();panel.showModal();return}
   add('h2',p.npc?.name||p.title)
-  for(const line of p.dialogue?.lines||[])add('p',line)
+  for(const line of p.dialogue?.lines||[])add('p',line).className='speech'
   const close=add('button','Закрыть')
   close.onclick=()=>panel.close()
-  if(p.offer){shop(p,add);panel.showModal();return}
+  if(p.inspect){
+   p.inspect(add)
+   trades?.visit(p,add)
+   panel.append(close)
+   panel.showModal()
+   return
+  }
+  if(p.offer){
+   const hours=closedHours(p.id,state.hour)
+   if(hours)add('p','Сейчас закрыто. Часы работы в игре · '+hours)
+   else shop(p,add)
+   if(p.id==='pin')tourist?.soundCheck()
+   trades?.visit(p,add)
+   panel.append(close)
+   panel.showModal()
+   return
+  }
   const start=add('button',p.game?'Играть':'Продолжить')
   start.onclick=async()=>{
    start.hidden=true
@@ -46,6 +66,7 @@ export function interactions(points,state,progress){
  }
  return {open,get active(){return panel.open},update(){
   const next=panel.open?undefined:nearest(points,state)
+  if(next?.offer==='coffee'&&!closedHours(next.id,state.hour))story?.visit(next.id)
   if(next===current)return
   current=next
   prompt.hidden=!next

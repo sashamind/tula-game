@@ -95,8 +95,12 @@ def oktava(p):
  flush('ОКТАВА • Гирлянды веранды')
  for j in range(33):
   s=(j+.5)*L/33
-  for f in range(5):glazing(s,-W,.5+3.84*f,4.62,3.01,4,3,-1)
+  for f in range(5):
+   glazing(s,-W,.5+3.84*f,4.62,3.74 if j<9 and f==0 else 3.01,4,3,-1)
   B(s-2.85,-W-.2,.1,.79,.53,19.41,'a65339')
+  if j>=9:
+   for z in [3.58,7.42,11.26,15.1,18.94]:
+    B(s,-W-.061,z,L/33-.81,.13,.69,'aaa38e')
   if s>=80.3 or s<12:
    for f in range(5):glazing(s,0,.7+3.8*f,4.4,2.77,4)
  for j in range(7):
@@ -135,9 +139,37 @@ def oktava(p):
   B(55,.032,.18+j*.13,45.95,.022,.018,'ac6048')
  flush('ОКТАВА • Башня и витражи')
  for f in range(5):sign(30.42,2.65,2.1+f*4.58,str(f+1),1.18,white)
+ # Coffee entrance on the left end of the veranda, facing the yard.
+ B(75.6,.18,.17,2.38,.26,3.15,black)
+ for side in [-1,1]:
+  B(75.6+side*.56,.335,.34,1.02,.08,2.76,'456270')
+  B(75.6+side*.13,.43,1.22,.055,.07,.63,white)
+ B(75.3,.34,3.48,5.08,.38,1.46,'165BFF')
+ B(75.3,.34,4.94,5.12,.42,.055,white)
+ flush('ОКТАВА • Вход в кофейню Волна')
+ sign(75.3,.56,4.21,'ВОЛНА',4.24,white)
  sign(48.4,.18,4.42,'ОКТАВА',4.72,white)
  sign(62,-W-.35,3.34,'СТУДИЯ ЗВУКОЗАПИСИ',10,white,pi)
  sign(18,2.74,1.28,'ОКТАВА',9.4,white)
+ # Engels frontage. Raised brick plinth, shop lettering and the gallery rail.
+ for bay,title in [(1,'ТЕХЛАБ'),(3,'БИБЛИОТЕКА'),(5,'КОВОРКИНГ')]:
+  sign((bay+.5)*L/33,-W-.31,2.9,title,3.64,white,pi)
+ B(23,-W-1.08,.12,38,1.65,.69,'874535')
+ B(23,-W-1.08,.81,38,1.79,.105,'8e8982')
+ solid(23,-W-1.08,38,1.79)
+ for j in range(26):
+  B(4+j*1.52,-W-1.91,.91,.048,.048,.95,steel)
+ for z in [1.14,1.84]:B(23,-W-1.91,z,38,.06,.054,steel)
+ for j in range(5):
+  B(3.84-.29*j,-W-1.08,.12,.3,1.64,.72-.14*j,'86817e')
+ # Exposed silver pipework on the factory end wall.
+ for j in range(3):
+  d=-5.35-.52*j
+  z=3.12+.6*j
+  rod((-.45,d,19.94),(-.45,d,z),.14,'b6b8b6')
+  rod((-.45,d,z),(-.45,-13-j*1.4,z),.14,'b6b8b6')
+  rod((-.45,-13-j*1.4,z),(-.45,-13-j*1.4,.22),.14,'b6b8b6')
+ flush('ОКТАВА • Галерея на Энгельса')
  # Gallery with two runs, intermediate landing and diagonal truss bracing.
  for d in [.72,4.25]:
   for s in [30,36,42,48,54,60,66,72]:

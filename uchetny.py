@@ -49,7 +49,7 @@ def uchetny(dw,ds):
  for j in range(4):festoon(59+dw,230+ds-j*3.7,76+dw,227+ds-j*3.6,4.26+j*.24)
  flush('Учётный • Двор и буккроссинг')
  # Shopfronts follow the two angled facades.
- for w,name,c in [(62,None,dark),(68,'АЛМАПРИНТ','743c34'),(74,'МАСТЕР-71','354655'),(84,'JAWSSPOT','452d29'),(94,'Красное&Белое','a12f2c')]:
+ for w,name,c in [(62,None,dark),(68,'АЛМАПРИНТ','743c34'),(74,'МАСТЕР-71','354655'),(84,'JAWSSPOT','452d29'),(94,'КБ','a12f2c')]:
   s=front(w) if w<80 else 240.2-.225*(w-80)
   r=angle-atan(.21)
   if w==62:

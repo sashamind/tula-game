@@ -1,3 +1,6 @@
+import {energyDisplay} from '../ui/energy.js'
+import {streetScenes,streetKey} from '../quests/street.js'
+import {touristStory,coffeePoints} from '../quests/tourist.js'
 import {createArch} from './arch.js'
 import {createPedestrians} from '../characters/pedestrians.js'
 import {roofTrim} from './roofTrim.js'
@@ -36,16 +39,38 @@ async function startCity(g){
  scene.add(g.scene);g.scene.traverse(o=>{if(o.name.includes("Навес")||o.userData.name?.includes("Навес"))canopy=o;if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.side=T.DoubleSide}});renderer.shadowMap.needsUpdate=true
  const updateDaylight=createDaylight(T,world,g.scene,traffic.setLights)
  const trim=roofTrim(T,scene,g.scene)
- const pedestrians=createPedestrians(T,scene)
+ const story=touristStory()
+ const street=streetScenes(T,scene)
+ const pedestrians=createPedestrians(T,scene,[story.person,...street.guests])
+ const collisions=[...pedestrians.people,...street.obstacles]
  const updateFog=createFog(T,world)
  const updateWeather=createWeather(T,world,g.scene,trim)
  const updateArch=createArch(T,g.scene,trim)
- const interaction=interactions(compile(),state,localProgress())
+ const interaction=interactions([...compile(),...coffeePoints,story.person,...street.points],state,localProgress(),story)
  bindInput(state,interaction,renderer.domElement)
+ const updateEnergy=energyDisplay(state)
  const footsteps=createFootsteps()
+ let restarting=false
+ const restart=document.querySelector('#restart')
+ document.querySelector('#cancelRestart').onclick=()=>restart.close()
+ document.querySelector('#confirmRestart').onclick=()=>{
+  restarting=true
+  try{
+   for(const key of [streetKey,'gorod-t.position.v1','gorod-t.tourist.v1','gorod-t.wallet.v1','tula.progress.v1']){
+    localStorage.removeItem(key)
+   }
+  }catch{
+   restarting=false
+   document.querySelector('#restartError').hidden=false
+   return
+  }
+  if(location.hash)history.replaceState(null,'',location.href.split('#')[0])
+  location.reload()
+ }
  // Explicit preview locations keep their own start and leave the save intact.
  if(!/^#(?:[0-9]|m[23]?|lane|tram|v|test)$/.test(location.hash)){
-  const save=rememberPosition(state)
+  const persist=rememberPosition(state)
+  const save=()=>{if(!restarting)persist()}
   setInterval(save,1000)
   window.addEventListener('pagehide',save)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
@@ -64,10 +89,12 @@ async function startCity(g){
  if(location.hash=='#test'){state.keys.KeyW=1;for(let i=0;i<30;i++)move(state,.04);state.keys={};document.title='Walk '+state.y}
  let clock=new T.Clock()
  function frame(){const dt=Math.min(.1,clock.getDelta());
-  move(state,dt,pedestrians.people)
+  updateDaylight(state)
+  street.update(state.hour)
+  move(state,dt,collisions)
+  updateEnergy()
   footsteps(state)
   syncView(state,camera,canopy)
-  updateDaylight()
   updateFog(state)
   updateWeather(state,dt)
   updateArch(state,dt)

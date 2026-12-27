@@ -1,5 +1,13 @@
 [
   {
+    "id": "buklya",
+    "title": "Букля · сувениры",
+    "offer": "postcard",
+    "x": -157.222,
+    "y": -155.682,
+    "radius": 2.8
+  },
+  {
     "id": "cup",
     "title": "Мистер Чашка · кофе",
     "offer": "coffee",

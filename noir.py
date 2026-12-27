@@ -6,7 +6,7 @@ def noir(p):
  L=dist(origin,p[6]);W=dist(origin,p[1]);D=dist(p[5],p[6]);end=L-dist(p[4],p[5])
  def xy(s,d):return origin[0]+s*ux-d*uy,origin[1]+s*uy+d*ux
  def B(s,d,z,w,b,h,c):box(*xy(s,d),z,w,b,h,c,angle)
- brick='42434a';edge='34363f';frame='171e29';bronze='b09a78';cap='282f3b'
+ brick='454649';edge='34363f';frame='171e29';bronze='b09a78';cap='282f3b'
  panes=['416079','334b61','405a70','50687b','385165']
  H=14.9;R=18.92
  prism(p,0,H,brick,'454954')
@@ -63,6 +63,10 @@ def noir(p):
    F(length/2,.15,H-.16,length,.38,.16,edge)
   if name=='Энгельса':
    portal(12,9.2)
+   # Raised horizontal brick courses on the blind corners.
+   for s in [3.25,length-3.32]:
+    for j in range(93):
+     F(s,.237,.27+j*.155,6.06,.023,.025,['505154','48494c','525355'][j%3])
    pitch=(length-25)/15
    for j in range(15):
     s=18.1+pitch*(j+.5)

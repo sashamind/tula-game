@@ -7,6 +7,7 @@ export function seasonAt(date){
 
 const foliage=new Set(['769537','53824a','398061','92ab44','568546','bba832','538438','568847'])
 const winterGround={
+ '76964c':0xcbdde9,bcb8ad:0xc6d1de,aaa39a:0xb1bfca,
  ccbdac:0xb6c8da,'91b461':0xcbdde9,e6d3ad:0xbacddd,e0d3bd:0x98acbf,
  a5a09a:0xb1bfca,'49babf':0xb1d1e4,b9917b:0xc2cbd2,aeaba3:0xc6d1de
 }

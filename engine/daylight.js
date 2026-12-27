@@ -98,13 +98,14 @@ export function createDaylight(T,{sun,sky,renderer},city,setVehicleLights){
  const color=hex=>new T.Color(hex)
  let last,levelNow=0
  const start=performance.now()
- return ()=>{
+ return state=>{
   const now=Date.now(),minute=Math.floor(now/60000)
   const seconds=(performance.now()-start)/1000
   if(last===minute)return lamps(levelNow,seconds,false)
   last=minute
   const date=fixed?new Date(new Date(now+10800000).toISOString().slice(0,10)+'T'+preview+':00+03:00'):new Date(now)
   const {clock,altitude,azimuth,day,direct,warm,lamps:level}=daylight(date)
+  state.hour=Number(clock.slice(0,2))
   label.textContent=clock+(fixed?' · просмотр':'')
   sky.color.setHex(0x405eaa).lerp(color(0xe4f0ff),day).lerp(color(0xff9784),warm*.32)
   sky.groundColor.setHex(0x282044).lerp(color(0xffddb5),day)

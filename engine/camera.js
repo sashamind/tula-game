@@ -7,6 +7,16 @@ export function syncView({x,y,r,w,map,elevation,pitch},camera,canopy){
  if(canopy)canopy.visible=map||!upstairs
  let lift=map?0:elevation+Math.min(4,w*.071);
  const angle=map?defaultPitch:pitch
+ if(map){
+  // Pan just enough to keep the player in view on narrow screens and at district edges.
+  const horizontal=(x-a)*Math.cos(r)+(y-b)*Math.sin(r)
+  const vertical=(y-b)*Math.cos(r)-(x-a)*Math.sin(r)
+  const overflow=(value,limit)=>Math.sign(value)*Math.max(0,Math.abs(value)-limit)
+  const shiftX=overflow(horizontal,h*.42)
+  const shiftY=overflow(vertical,d*.35/Math.sin(angle))
+  a+=shiftX*Math.cos(r)-shiftY*Math.sin(r)
+  b+=shiftX*Math.sin(r)+shiftY*Math.cos(r)
+ }
  const distance=438*Math.cos(angle)
  camera.position.set(a+distance*Math.sin(r),438*Math.sin(angle)+lift,-b+distance*Math.cos(r))
  camera.lookAt(a,lift,-b)

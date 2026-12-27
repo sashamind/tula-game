@@ -64,6 +64,9 @@ export function bindTouch(state,interaction,canvas){
  window.addEventListener('blur',reset)
  document.addEventListener('visibilitychange',reset)
  window.addEventListener('resize',reset)
+ document.querySelector('#jump').onclick=()=>{
+  if(!state.map&&!interaction.active&&!menu.open)state.jumpRequested=true
+ }
  map.onclick=()=>{state.map=!state.map;reset()}
  function openMenu(bagOnly){
   reset()
@@ -78,6 +81,11 @@ export function bindTouch(state,interaction,canvas){
  menu.onclick=e=>{
   const b=e.target.closest('button')
   if(!b||b.closest("#bag"))return
+  if(b.id==='newGame'){
+   document.querySelector('#restartError').hidden=true
+   document.querySelector('#restart').showModal()
+   return
+  }
   if(b.dataset.key){
    const code=b.dataset.key
    window.dispatchEvent(new KeyboardEvent('keydown',{code}))

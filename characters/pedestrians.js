@@ -22,6 +22,7 @@ export const stops=[
 
 // Allow separation if a teleport or restored save starts inside another person.
 export function approaches(person,x,y,a,b){
+ if(person.hidden)return false
  const next=(a-person.x)**2+(b-person.y)**2
  return next<.92**2 && next<(x-person.x)**2+(y-person.y)**2
 }
@@ -68,8 +69,9 @@ export function walker(route,random=Math.random){
  return p
 }
 
-export function createPedestrians(T,scene){
+export function createPedestrians(T,scene,guests=[]){
  const people=[...routes,...stops].map(route=>walker(route))
+ people.push(...guests)
  const coats=[0xa54435,0x325755,0xde983c,0x515672,0x364055,0x915464,0x64794c,0xbca68c]
  const pants=[0x304562,0x343338,0x514539,0x46525b]
  const faces=[0xe7ab82,0xd18c60,0xf2c8a5,0xa96548]
@@ -102,6 +104,7 @@ export function createPedestrians(T,scene){
   if(building&&mesh!==shadow)mesh.setColorAt(i,color.setHex(tint).convertSRGBToLinear())
  }
  for(const p of people){
+  if(guests.includes(p))continue
   Object.assign(p,{coat:pick(coats),legs:pick(pants),skin:pick(faces),hat:pick(hats),
    scarf:pick([0xe5bd73,0x6a3644,0x283142,0xdbcdb1]),height:.81+Math.random()*.16,
    long:Math.random()<.45,bag:Math.random()<.36})
@@ -110,7 +113,7 @@ export function createPedestrians(T,scene){
   round.count=box.count=shadow.count=0
   for(const p of people){
    p.step(dt,player)
-   root.position.set(p.x,.17,-p.y)
+   root.position.set(p.x,p.hidden?-1000:.17+(p.elevation||0),-p.y)
    root.rotation.y=p.heading
    root.scale.setScalar(p.height)
    root.updateMatrix()
