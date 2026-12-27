@@ -1,0 +1,106 @@
+import {blockPoint,east,north} from '../world/navigation.js'
+
+// Local X points east along Sovetskaya, local Z south towards the player.
+export function winterSquare(T){
+ const group=new T.Group(),[x,y]=blockPoint(14,-74)
+ group.name='Площадь Ленина · зимний городок'
+ group.position.set(x,.18,-y)
+ group.rotation.y=-Math.atan2(north,east)
+ const solid=[],lit=[],tau=2*Math.PI
+ // Batch static decorations by lighting model, including every bulb.
+ function add(shape,color,x,h,z,light=false,angle=0){
+  shape.rotateY(angle).translate(x,h,z)
+  const c=new T.Color(color).convertSRGBToLinear(),p=shape.attributes.position
+  const batch=light?lit:solid
+  for(let i=0;i<(shape.index?.count??p.count);i++){
+   const j=shape.index?shape.index.getX(i):i
+   batch.push(p.getX(j),p.getY(j),p.getZ(j),c.r,c.g,c.b)
+  }
+ }
+ const gold=0xffdb83,white=0xfff9d9,blue=0x245484
+ const box=(x,h,z,w,height,d,c,light=false)=>add(new T.BoxGeometry(w,height,d),c,x,h,z,light)
+ const bulb=(x,h,z,r,c)=>add(new T.OctahedronGeometry(r),c,x,h,z,true)
+ const ring=(r,h,c)=>add(new T.TorusGeometry(r,.105,4,64).rotateX(Math.PI/2),c,0,h,0,true)
+ add(new T.CylinderGeometry(5,5.4,1.8,24),blue,0,.9,0)
+ ring(5.2,1.3,gold)
+ for(let i=0;i<6;i++){
+  const r=6.6-i*.94,h=1.5+i*3.1
+  add(new T.ConeGeometry(r,7,16),i%2?0x218366:0x14614d,0,h+3.5,0)
+  add(new T.ConeGeometry(r*.63,4.6,16),0xe6f5ff,0,h+4.9,0)
+  for(let j=0;j<Math.ceil(r*6);j++){
+   const a=j*tau/Math.ceil(r*6)+i,b=.65+.4*Math.sin(5*a),d=r*(1-b/7)
+   bulb(d*Math.cos(a),h+b,d*Math.sin(a),j%2?.24:.5,[0xff434f,gold,0x66ccff,white][j%4])
+  }
+ }
+ for(let i=0;i<4;i++)add(new T.OctahedronGeometry(1).scale(.52,1.95,.52).rotateZ(i*Math.PI/4),white,0,24.5,0,true)
+ ring(16,10,gold)
+ for(let i=0;i<48;i++){
+  const a=i*tau/48
+  const points=Array.from({length:10},(_,j)=>{
+   const t=j/9
+   return new T.Vector3(16*t*Math.cos(a),23-13*t-3*Math.sin(Math.PI*t),16*t*Math.sin(a))
+  })
+  add(new T.TubeGeometry(new T.CatmullRomCurve3(points),10,.06,3),i%3?gold:white,0,0,0,true)
+ }
+ for(let i=0;i<12;i++){
+  const a=i*tau/12
+  const arch=new T.TorusGeometry(4,.18,5,24,Math.PI)
+  add(arch,gold,15.46*Math.sin(a),5,15.46*Math.cos(a),true,a)
+  const b=a+tau/24,X=16*Math.sin(b),Z=16*Math.cos(b)
+  box(X,5,Z,.32,10,.32,white,true)
+  box(X,.4,Z,1.4,.8,1.4,blue)
+  bulb(X,10,Z,.55,white)
+ }
+ function rink(z,w,d){
+  const path=new T.Shape(),u=w/2,v=d/2,r=4
+  path.moveTo(-u+r,-v)
+  path.lineTo(u-r,-v);path.quadraticCurveTo(u,-v,u,-v+r)
+  path.lineTo(u,v-r);path.quadraticCurveTo(u,v,u-r,v)
+  path.lineTo(-u+r,v);path.quadraticCurveTo(-u,v,-u,v-r)
+  path.lineTo(-u,-v+r);path.quadraticCurveTo(-u,-v,-u+r,-v)
+  add(new T.ShapeGeometry(path).rotateX(-Math.PI/2),0x94cfe6,18,.12,z,true)
+  for(let j=0;j<(d>20?11:4);j++){
+   const X=18+Math.sin(j*2.4)*(u-5),Z=z+((j*7%11)/10-.5)*(d-8)
+   const trace=new T.TorusGeometry(3+j%3,.058,3,22,Math.PI*1.3)
+   trace.scale(1,.52,1).rotateX(-Math.PI/2)
+   add(trace,0xc0e6f4,X,.15,Z,true,j)
+   const coat=[0xc43542,0x245484,0xe89c36,0x256064][j%4]
+   for(const side of [-1,1]){
+    box(X+side*.19,.53,Z+side*.16,.23,.8,.24,0x22334b,true)
+    box(X+side*.42,1.14,Z,.43,.18,.21,coat,true)
+   }
+   box(X,1.13,Z,.65,.76,.53,coat,true)
+   bulb(X,1.72,Z,.32,0xffcfab)
+   bulb(X,1.93,Z,.31,coat)
+  }
+  const rail=path.getPoints(8)
+  for(let i=1;i<rail.length;i++){
+   const a=rail[i-1],b=rail[i],angle=Math.atan2(b.y-a.y,b.x-a.x)
+   for(const [h,height,c] of [[.61,1.22,blue],[1.27,.14,white]]){
+    add(new T.BoxGeometry(a.distanceTo(b)+.05,height,.35),c,18+(a.x+b.x)/2,h,z-(a.y+b.y)/2,true,angle)
+   }
+  }
+  for(const side of [-1,1]){
+   const X=18+side*(u+1)
+   for(let j=0;j<3;j++){
+    const Z=z+(j-1)*(v-3)
+    box(X,2.4,Z,.23,4.8,.23,blue)
+    bulb(X,5,Z,.65,white)
+   }
+  }
+ }
+ rink(-48,27,51)
+ rink(-90,26,14)
+ box(18,2,-78,25,4,7,blue)
+ box(18,4.15,-78,26,.42,8,0xe8f5ff)
+ for(let i=-4;i<=4;i++)box(18+i*2.6,2.2,-74.45,2,1.8,.1,gold,true)
+ for(const data of [solid,lit]){
+  const geo=new T.BufferGeometry(),buf=new T.InterleavedBuffer(new Float32Array(data),6)
+  geo.setAttribute('position',new T.InterleavedBufferAttribute(buf,3,0))
+  geo.setAttribute('color',new T.InterleavedBufferAttribute(buf,3,3))
+  const Material=data===lit?T.MeshBasicMaterial:T.MeshLambertMaterial
+  if(data===solid)geo.computeVertexNormals()
+  group.add(new T.Mesh(geo,new Material({vertexColors:true})))
+ }
+ return group
+}

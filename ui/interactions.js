@@ -8,6 +8,9 @@ export function interactions(points,state,progress,story){
  const panel=document.querySelector('#interaction')
  const {shop,trades}=points.some(p=>p.offer)?backpack(state):{}
  let current,session
+ if(state.sound)panel.addEventListener('click',e=>{
+  if(e.target.closest('button'))state.sound?.('answer')
+ },true)
  panel.onclose=()=>session?.abort()
  function add(tag,text){
   const element=document.createElement(tag)
@@ -20,16 +23,20 @@ export function interactions(points,state,progress,story){
   const p=nearest(points,state)
   if(!p||panel.open)return
   state.keys={}
+  if(p.local||p===story?.person||p===story?.friend||p.npc)state.sound?.('talk')
+  else if(p.offer)state.sound?.('shop')
+  else if(!p.inspect)state.sound?.('menu')
   session=new AbortController()
   const {signal}=session
   panel.replaceChildren()
+  if(p===story?.friend){tourist.anna();panel.showModal();return}
   if(p===story?.person){tourist.talk();panel.showModal();return}
   add('h2',p.npc?.name||p.title)
   for(const line of p.dialogue?.lines||[])add('p',line).className='speech'
   const close=add('button','Закрыть')
   close.onclick=()=>panel.close()
   if(p.inspect){
-   p.inspect(add)
+   p.inspect(add,story?.nextLine,story?.available,state.sound)
    trades?.visit(p,add)
    panel.append(close)
    panel.showModal()

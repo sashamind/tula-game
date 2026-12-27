@@ -46,3 +46,60 @@ for(const [id,cafe] of Object.entries(cafes)){
   assert.equal(nearest([...points,p],p),p)
  })
 }
+
+test('Аня подходит к выбранной кофейне и остаётся в знакомствах после перезагрузки',()=>{
+ for(const [id,cafe] of Object.entries(cafes)){
+  let t=1000
+  const store=storage(),load=()=>touristStory(store,()=>t)
+  const story=load()
+  story.visit(id)
+  story.direct(id,Math.sign(cafe.path[0][1]-91))
+  t+=300000
+  story.change('met')
+  story.change('sound')
+  t+=59999
+  assert.ok(load().friend.hidden)
+  t+=1
+  assert.equal(load().friend.hidden,false)
+  assert.equal(load().friend.pace,1)
+  t+=5000
+  const {friend,person,introduce}=load()
+  assert.ok(!blocked(friend.x,friend.y),id)
+  assert.ok(Math.hypot(friend.x-person.x,friend.y-person.y)>1.3,id)
+  assert.equal(nearest([person,friend],friend),friend)
+  introduce()
+  assert.match(load().journal(),/\nА\. · подруга И\./)
+  assert.equal(load().stage,'sound')
+ }
+})
+
+test('Повторные беседы сохраняются отдельно по темам и не меняют этап знакомства',()=>{
+ const store=storage(),lines=['первая','вторая','третья']
+ const load=()=>touristStory(store)
+ assert.equal(load().nextLine('intro',lines),'первая')
+ assert.equal(load().nextLine('frame',lines),'первая')
+ assert.equal(load().nextLine('intro',lines),'вторая')
+ assert.equal(load().nextLine('intro',lines),'третья')
+ assert.equal(load().nextLine('intro',lines),'первая')
+ assert.equal(load().stage,'ask')
+})
+
+test('Ответ скрывает только выбранную тему, сроки сохраняются при перезагрузке',()=>{
+ let time=100
+ const store=storage(),load=()=>touristStory(store,()=>time)
+ const story=load()
+ for(const topic of ['cupTalk','plans','anna-0','frame0','thanks','waiting','anna-1']){
+  assert.ok(story.available(topic))
+  story.nextLine(topic,['ответ'],true)
+  assert.equal(load().available(topic),false)
+ }
+ assert.ok(load().available('frame1'))
+ time+=119999
+ assert.equal(load().available('cupTalk'),false)
+ time++
+ assert.ok(load().available('cupTalk')&&load().available('frame0'))
+ assert.equal(load().available('plans'),false)
+ time+=60000
+ assert.ok(load().available('plans')&&load().available('anna-0'))
+ for(const topic of ['thanks','waiting','anna-1'])assert.equal(load().available(topic),false)
+})

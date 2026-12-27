@@ -2,7 +2,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23152830'/%3E%3Cpath fill='%23ffcb65' d='M5 6H27V12H19V27H13V12H5Z'/%3E%3C/svg%3E">
 <!--styles-->
 <main id="loading" role="status"><b>Город Т</b><progress></progress><span>Загружаем квартал…</span></main>
-<header><b>Город Т</b>　<time id="tulaTime" title="Время в Туле"></time>　<span id="loc">Загрузка квартала…</span><span hidden>　<span id="stepHint">H · выключить шаги</span>　<span id="musicHint">N · выкл. музыку</span></span></header>
+<div id="arrival" hidden>
+ <button id="introSkip">Пропустить</button>
+ <div class="arrival-title"><small>ГОРОД Т</small><strong>Проспект Ленина</strong></div>
+ <button id="introStart">Начать игру</button>
+ <section hidden aria-live="polite"><small></small><h2></h2><p></p><button id="introNext">Дальше</button></section>
+</div>
+<header><b>Город Т</b>　<time id="tulaTime" title="Время в Туле"></time>　<span id="loc">Загрузка квартала…</span><span hidden>　<span id="fxHint">G · выключить эффекты</span><span id="stepHint">H · выключить шаги</span>　<span id="musicHint">N · выкл. музыку</span></span></header>
 <a class="support" href="https://yoomoney.ru/fundraise/1MBTMUCU2I1.261223" target="_blank" rel="noopener noreferrer" title="Открыть сбор на ЮMoney в новой вкладке"><span aria-hidden="true">♥</span> Поддержать проект</a>
 <footer>WASD / ↑↓←→　ходьба　　 Shift　бег　 Пробел　прыжок　　 <span id="mouseHint">Клик · обзор мышью</span>　　 Колесо　масштаб　　 M　карта　　 I　рюкзак</footer>
 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
@@ -21,7 +27,7 @@
  <article id="contacts" hidden><strong></strong><p></p></article>
  <p>Джойстик до края — бег. Свайп по городу — поворот. Два пальца — масштаб.</p>
  <section hidden><button data-place="0">Октава</button><button data-place="1">Мятный сквер</button><button data-place="2">Остановка</button><button data-place="3">Дом № 18</button><button data-place="4">Советская</button><button data-place="5">Бонтэ</button><button data-place="6">Энгельса</button><button data-place="7">Нуар Дом</button><button data-place="8">У Октавы</button><button data-place="9">Двор Нуар</button><button data-place="v">Веранда</button><button data-place="b">Муралы</button></section>
- <aside><button data-key="KeyN" data-hint="musicHint"></button><button data-key="KeyH" data-hint="stepHint"></button></aside>
+ <aside><button data-key="KeyN" data-hint="musicHint"></button><button data-key="KeyH" data-hint="stepHint"></button><button data-key="KeyG" data-hint="fxHint"></button></aside>
  <button id="newGame">Начать заново</button>
 </dialog>
 <dialog id="restart" aria-labelledby="restartTitle">

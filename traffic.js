@@ -48,7 +48,8 @@ export function createTraffic(T,scene,inspect){
  const eastStops=[[68,0,1],[276,0,0]]
  const east=route([[-300,-4.4],[-214,-4.4],[100,-4.4],[212,-6]],eastStops)
  const west=route([[210,7.3],[-180,7.3],[-200,8.25],[-220,8.25],[-297,9]],[[178,0,0],[403,0,8]])
- const avenue=route([[-300,-7.7],[-13,-7.7],[-4,-7.7,-4,-17],[-4,-305]],eastStops)
+ // Keep cars in the inner lane alongside the bus on Lenina.
+ const avenue=route([[-300,-7.7],[-13,-7.7],[-1.35,-7.7,-1.35,-17],[-1.35,-305]],eastStops)
  const engels=route([[-300,-7.7],[-227,-7.7],[-220,-7.7,-220,-17],[-221,-125],[-220,-210],[-219,-325]],eastStops.slice(0,1))
  const north=route([[7,-305],[7,-6],[7,4.65,-4,4.65],[-187,4.65],[-200,5.6],[-215,5.6],[-296,6]],[[274,1,0],[505,0,8]])
  // Merge the bodywork into one vertex-coloured mesh per car style.

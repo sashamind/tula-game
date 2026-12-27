@@ -14,11 +14,18 @@ export function energyDisplay(state){
   const now=Date.now()
   const timers=Object.entries(state.effects).map(([id,end])=>drinks[id].name+' '+Math.ceil((end-now)/1000)+' с')
   const label=state.tired?'Передышка':'Выносливость'
-  const text=timers.length?timers.join('\n')+'\n'+describe(bonuses(state,now)):''
-  if(last===label+text)return
-  last=label+text
+  const details=timers.length?'\n'+describe(bonuses(state,now)):''
+  const text=timers.join('\n')
+  if(last===label+text+details)return
+  last=label+text+details
   caption.textContent=label
   effects.textContent=text
+  if(timers.length){
+   const summary=document.createElement('span')
+   summary.className='bonus-summary'
+   summary.textContent=details
+   effects.append(summary)
+  }
   hud.classList.toggle('tired',!!state.tired)
  }
 }

@@ -4,6 +4,7 @@ import {closedHours} from '../quests/street.js'
 export function exchangeUI(data,save,state){
  function trade(action){
   if(!exchange(data,action))return false
+  state.sound?.(action==='purchase'?'buy':'find')
   save()
   return true
  }

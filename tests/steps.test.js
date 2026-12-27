@@ -49,3 +49,19 @@ test('Все записи шагов имеют плавные края и за�
   assert.equal(pcm.at(-1),0)
  }
 })
+
+test('Прыжок при ходьбе не даёт шагов в воздухе, после приземления шаги возвращаются',()=>{
+ const s=createState()
+ focus(s,1)
+ s.keys.KeyW=1
+ s.jumpRequested=true
+ let air=0,steps=0
+ for(let i=0;i<100;i++){
+  move(s,1/60)
+  if(s.jumpHeight>0){
+   air++
+   assert.equal(s.footfall,false)
+  }else if(s.footfall)steps++
+ }
+ assert.ok(air>20&&steps>0)
+})

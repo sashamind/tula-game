@@ -59,7 +59,7 @@ export function snowfall(t,duration){
  return fade*fade*(3-2*fade)
 }
 
-export function createWeather(T,{scene,camera,renderer},city,trim){
+export function createWeather(T,{scene,camera,renderer},city,trim,square){
  const paint=surfaces(T,city)
  const footprints=createFootprints(T,scene,city,winterGround)
  const preview=new URLSearchParams(location.search).get('season')
@@ -102,7 +102,7 @@ export function createWeather(T,{scene,camera,renderer},city,trim){
   if(minute!==now){
    minute=now
    const next=['spring','summer','autumn','winter'].includes(preview)?preview:seasonAt(new Date())
-   if(next!==season){season=next;paint(season);trim.visible=season==='winter'}
+   if(next!==season){season=next;paint(season);square.visible=trim.visible=season==='winter'}
   }
   footprints(state,dt,season==='winter')
   flakes.visible=false

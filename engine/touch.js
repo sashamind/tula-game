@@ -73,6 +73,7 @@ export function bindTouch(state,interaction,canvas){
   state.keys={}
   menu.classList.toggle('bag-only',bagOnly)
   menu.querySelector('strong').textContent=bagOnly?'Рюкзак':'Город Т'
+  state.sound?.(bagOnly?'bag':'menu')
   menu.showModal()
  }
  document.querySelector('#openBag').onclick=()=>openMenu(true)

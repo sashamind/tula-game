@@ -1,3 +1,4 @@
+import {drinkIcon} from './drinkIcon.js'
 import {exchangeUI} from './exchange.js'
 import {items} from '../quests/exchange.js'
 import {closedHours} from '../quests/street.js'
@@ -41,6 +42,7 @@ export function backpack(state){
      note.textContent='Уже действует максимум. Подожди, пока эффект ослабнет.'
      return
     }
+    state.sound?.('sip')
     data.stock[id]--
     save()
     bag.closest('dialog').close()
@@ -71,6 +73,7 @@ export function backpack(state){
    const note=add('p',data.stamp?'Значок уже в рюкзаке':'Бесплатный сувенир')
    button.disabled=data.stamp
    button.onclick=()=>{
+    state.sound?.('find')
     data.stamp=true
     button.disabled=true
     note.textContent='Значок уже в рюкзаке'
@@ -85,6 +88,7 @@ export function backpack(state){
    const d=drinks[id]
    const button=add('button',d.name+' · '+d.price+' ₽')
    details(button,d)
+   button.prepend(drinkIcon(id))
    button.onclick=()=>{
     if(button.disabled||data.money<d.price)return
     purchase.querySelector('strong').textContent='Купить «'+d.name+'» за '+d.price+' ₽?'
@@ -101,6 +105,7 @@ export function backpack(state){
      note.textContent='Кофейня закрылась. Заходи завтра!'
      return
     }
+    state.sound?.('buy')
     data.money-=d.price
     data.stock[id]=(data.stock[id]||0)+1
     save()

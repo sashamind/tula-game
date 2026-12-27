@@ -8,6 +8,8 @@ const fill=sky.clone(),neutral=new T.Color(0xffffff)
 actors.add(hero,keyLight,keyLight.target,fill)
 renderer.autoClear=false
 const {parts,animate}=outfit(T,hero)
+// Match the average pedestrian height with the cap on.
+hero.scale.setScalar(.86)
 const ring=new T.Mesh(new T.RingGeometry(1,1.22,40),new T.MeshBasicMaterial({color:0xfffa51,depthWrite:false,depthTest:false,transparent:true,fog:false}))
 ring.rotation.x=-Math.PI/2
 ring.renderOrder=999
@@ -39,7 +41,7 @@ const silhouettes=parts.map(body=>layers.map((material,index)=>{
  return proxy
 }))
 const outlineScale=new T.Matrix4()
-function draw(){
+function draw(visible){
  keyLight.position.copy(sun.position)
  keyLight.target.position.copy(sun.target.position)
  keyLight.color.copy(sun.color)
@@ -49,6 +51,7 @@ function draw(){
  fill.intensity=Math.max(.56,sky.intensity)
  renderer.clear()
  renderer.render(scene,camera)
+ if(!visible)return
  hero.updateMatrixWorld(true)
  const padding=Math.min(.18,Math.max(.05,1.8*camera.right*2/innerWidth))
  parts.forEach((body,j)=>{
@@ -70,6 +73,6 @@ return function render(state){
  ring.rotation.z=heading
  ring.scale.setScalar(12*(camera.right-camera.left)/window.innerWidth)
  ring.position.set(x,elevation+.22,-y)
- draw()
+ draw(state.visible!==false)
 }
 }

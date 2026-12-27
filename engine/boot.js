@@ -1,9 +1,11 @@
+import {arrival,needsArrival,introKey} from './arrival.js'
 import {energyDisplay} from '../ui/energy.js'
 import {streetScenes,streetKey} from '../quests/street.js'
 import {touristStory,coffeePoints} from '../quests/tourist.js'
 import {createArch} from './arch.js'
 import {createPedestrians} from '../characters/pedestrians.js'
 import {roofTrim} from './roofTrim.js'
+import {winterSquare} from './winterSquare.js'
 import {createWeather} from './weather.js'
 import {bindMusic} from '../audio/ambient.js'
 import {createFootsteps} from '../audio/footsteps.js'
@@ -29,6 +31,8 @@ const world=createScene(T)
 const {scene,camera,renderer}=world
 const draw=createPlayer(T,world)
 const state=createState()
+const audio=createFootsteps()
+state.sound=audio.play
 let canopy
 async function startCity(g){
  const staticCars=g.scene.getObjectByName('StaticCars')
@@ -39,24 +43,34 @@ async function startCity(g){
  scene.add(g.scene);g.scene.traverse(o=>{if(o.name.includes("Навес")||o.userData.name?.includes("Навес"))canopy=o;if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.side=T.DoubleSide}});renderer.shadowMap.needsUpdate=true
  const updateDaylight=createDaylight(T,world,g.scene,traffic.setLights)
  const trim=roofTrim(T,scene,g.scene)
+ let fresh=!location.hash
+ try{fresh=fresh&&needsArrival(localStorage)}catch{}
  const story=touristStory()
  const street=streetScenes(T,scene)
- const pedestrians=createPedestrians(T,scene,[story.person,...street.guests])
+ const pedestrians=createPedestrians(T,scene,[story.person,story.friend,...street.guests])
  const collisions=[...pedestrians.people,...street.obstacles]
+ const square=winterSquare(T)
+ scene.add(square)
  const updateFog=createFog(T,world)
- const updateWeather=createWeather(T,world,g.scene,trim)
+ const updateWeather=createWeather(T,world,g.scene,trim,square)
  const updateArch=createArch(T,g.scene,trim)
- const interaction=interactions([...compile(),...coffeePoints,story.person,...street.points],state,localProgress(),story)
- bindInput(state,interaction,renderer.domElement)
+ const interaction=interactions([...compile(),...coffeePoints,story.person,story.friend,...street.points],state,localProgress(),story)
+ let intro
+ function control(){
+  intro=null
+  bindInput(state,interaction,renderer.domElement)
+ }
+ if(fresh){
+  intro=arrival(T,scene,state,control)
+ }else control()
  const updateEnergy=energyDisplay(state)
- const footsteps=createFootsteps()
  let restarting=false
  const restart=document.querySelector('#restart')
  document.querySelector('#cancelRestart').onclick=()=>restart.close()
  document.querySelector('#confirmRestart').onclick=()=>{
   restarting=true
   try{
-   for(const key of [streetKey,'gorod-t.position.v1','gorod-t.tourist.v1','gorod-t.wallet.v1','tula.progress.v1']){
+   for(const key of [introKey,streetKey,'gorod-t.position.v1','gorod-t.tourist.v1','gorod-t.wallet.v1','tula.progress.v1']){
     localStorage.removeItem(key)
    }
   }catch{
@@ -70,7 +84,7 @@ async function startCity(g){
  // Explicit preview locations keep their own start and leave the save intact.
  if(!/^#(?:[0-9]|m[23]?|lane|tram|v|test)$/.test(location.hash)){
   const persist=rememberPosition(state)
-  const save=()=>{if(!restarting)persist()}
+  const save=()=>{if(!restarting&&!intro)persist()}
   setInterval(save,1000)
   window.addEventListener('pagehide',save)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
@@ -91,17 +105,18 @@ async function startCity(g){
  function frame(){const dt=Math.min(.1,clock.getDelta());
   updateDaylight(state)
   street.update(state.hour)
-  move(state,dt,collisions)
+  const opening=intro?.(dt)
+  if(!opening)move(state,dt,collisions)
   updateEnergy()
-  footsteps(state)
-  syncView(state,camera,canopy)
+  audio.update(opening?.actor??state)
+  syncView(opening?.view??state,camera,canopy)
   updateFog(state)
   updateWeather(state,dt)
   updateArch(state,dt)
-  traffic(dt)
+  traffic(opening?.waiting?0:dt)
   pedestrians(dt,state)
-  draw(state)
-  interaction.update()
+  draw(opening?.actor??state)
+  if(!opening)interaction.update()
   requestAnimationFrame(frame)
  }
  frame()
