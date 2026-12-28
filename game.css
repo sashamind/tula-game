@@ -181,3 +181,21 @@ button,#prompt{cursor:pointer}
 }
 #introStart{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#ffcb65;color:#152830;min-width:170px}
 #introStart[hidden]{display:none}
+
+#interaction .press-date{color:#ffcb65;letter-spacing:1.6px;text-transform:uppercase}
+#interaction .press-date+h2{font:bold 30px Georgia,serif;border-block:1px solid #ffffff50;padding:6px 0;margin:6px 0 12px}
+.press-signs,.press-board{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.press-board{grid-template-columns:repeat(6,1fr);max-width:min(290px,36dvh);margin:0 auto 12px}
+#interaction :is(.press-signs,.press-board) button{padding:3px;margin:0;background:#f6edd7;color:#172734}
+#interaction .press-board button{aspect-ratio:1;min-height:0;font:bold 20px Georgia,serif;border-radius:4px}
+#interaction .press-board .arrow{background:#527179;color:white}
+#interaction .press-board .chosen,#interaction .press-signs [aria-pressed=true]{background:#ffcb65;color:#172734}
+#interaction .press-board .arrow.chosen{background:#eb8537}
+#press-word{box-sizing:border-box;width:100%;margin-top:6px;padding:10px;font-size:16px;border:0;border-radius:6px}
+
+#driveHelp,#speed,.driving footer:not(#driveHelp),.driving #energy{display:none}
+.driving #speed{display:block;position:fixed;left:var(--l,20px);top:calc(var(--t,20px) + 70px);background:#152830ed;color:#ffcb65;border-radius:10px;padding:10px 16px;font:bold 18px system-ui}
+@media (pointer:fine) and (min-width:800px){.driving #driveHelp{display:block}}
+@media (pointer:fine) and (min-width:800px){
+ .driving #prompt{left:auto;right:20px;transform:none}
+}
