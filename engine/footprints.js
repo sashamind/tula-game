@@ -1,3 +1,4 @@
+import {tyreTracks} from './tyreTracks.js'
 // The leading leg switches at each half-cycle in outfit.js.
 export function landing({x,y,heading,tick,running}){
  const reach=running ? .49 : .39
@@ -12,7 +13,7 @@ export function printOpacity(age){
 }
 
 export function createFootprints(T,scene,city,snow){
- // Only test low surfaces on heel strikes, never the full city per frame.
+ // Only sample low surfaces on heel strikes or wheel movement.
  const surfaces=[]
  city.traverse(o=>{
   if(!o.isMesh||!o.material.name||!o.geometry.attributes.normal)return
@@ -20,6 +21,17 @@ export function createFootprints(T,scene,city,snow){
   if(bounds.min.y<.3&&bounds.max.y>=0)surfaces.push({o,bounds})
  })
  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.32)
+ function snowHeight(x,z){
+  ray.ray.origin.set(x,.31,z)
+  const hits=[]
+  for(const {o,bounds} of surfaces){
+   if(ray.ray.intersectsBox(bounds))ray.intersectObject(o,false,hits)
+  }
+  const hit=hits.reduce((best,h)=>!best||h.distance<best.distance?h:best,null)
+  if(!hit||!Object.hasOwn(snow,hit.object.material.name)||hit.object.material.name==='49babf')return
+  return hit.point.y
+ }
+ const tracks=tyreTracks(T,scene,snowHeight)
  const canvas=document.createElement('canvas')
  canvas.width=64;canvas.height=100
  const ctx=canvas.getContext('2d')
@@ -33,6 +45,7 @@ export function createFootprints(T,scene,city,snow){
  const pool=[]
  let index=0
  return (state,dt,winter)=>{
+  tracks(state,dt,winter)
   for(const p of pool){
    p.age+=dt
    p.mesh.visible=winter&&!state.map&&p.age<8
@@ -40,13 +53,8 @@ export function createFootprints(T,scene,city,snow){
   }
   if(!winter||!state.footfall||state.elevation!==0)return
   const {x,z,angle}=landing(state)
-  ray.ray.origin.set(x,.31,z)
-  const hits=[]
-  for(const {o,bounds} of surfaces){
-   if(ray.ray.intersectsBox(bounds))ray.intersectObject(o,false,hits)
-  }
-  const hit=hits[0]
-  if(!hit||!Object.hasOwn(snow,hit.object.material.name)||hit.object.material.name==='49babf')return
+  const height=snowHeight(x,z)
+  if(height===undefined)return
   // At 11 m/s and 3.2 m per stride, 36 slots cover the full fade.
   if(!pool[index]){
    const mesh=new T.Mesh(sole,new T.MeshBasicMaterial({
@@ -59,7 +67,7 @@ export function createFootprints(T,scene,city,snow){
   index=(index+1)%36
   p.age=0
   p.mesh.visible=!state.map
-  p.mesh.position.set(x,hit.point.y+.012,z)
+  p.mesh.position.set(x,height+.012,z)
   p.mesh.rotation.y=angle+Math.PI
   p.mesh.material.opacity=printOpacity(0)
  }

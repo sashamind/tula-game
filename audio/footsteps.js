@@ -1,5 +1,8 @@
+import {carAudio} from './car.js'
+import {bikeRadio} from './bikeRadio.js'
 import {busEngine} from './bus.js'
 import bytes from './concrete.pcm'
+import {indoorSteps} from './indoorSteps.js'
 import {decodeSteps} from './bank.js'
 import {effects} from './effects.js'
 
@@ -7,12 +10,13 @@ import {effects} from './effects.js'
 const busLoopEnabled=false
 
 export function createFootsteps(){
- let engine,ctx,steps,cues,fx,walkFilter,index=0,airborne=false,map=false
- let muted=false,quiet=false
+ let motor,radio,engine,ctx,steps,cues,fx,walkFilter,index=0,airborne=false,map=false
+ let indoors=false,muted=false,quiet=false
  const hint=document.querySelector('#stepHint'),fxHint=document.querySelector('#fxHint')
  function init(Context){
-  engine=null
+  engine=motor=null
   ctx=new Context()
+  radio=bikeRadio(ctx)
   fx=ctx.createGain()
   fx.connect(ctx.destination)
   cues=effects(ctx,fx)
@@ -21,13 +25,15 @@ export function createFootsteps(){
   walkFilter.frequency.value=1700
   walkFilter.gain.value=-2
   walkFilter.connect(ctx.destination)
-  const bank=decodeSteps(bytes)
   function bufferFor(samples){
    const buffer=ctx.createBuffer(1,samples.length,24000)
    buffer.copyToChannel(samples,0)
    return buffer
   }
-  steps={walk:bank.walk.map(bufferFor),run:bank.run.map(bufferFor)}
+  function buffers(bank){
+   return {walk:bank.walk.map(bufferFor),run:bank.run.map(bufferFor)}
+  }
+  steps={outdoor:buffers(decodeSteps(bytes)),indoor:buffers(indoorSteps())}
  }
  function resume(){
   if(ctx&&ctx.state!=='running'&&ctx.state!=='closed'&&!document.hidden)ctx.resume().catch(()=>{})
@@ -58,20 +64,31 @@ export function createFootsteps(){
  window.addEventListener('pageshow',resume)
  function step(run,volume,rate=1,output){
   const sound=ctx.createBufferSource(),gain=ctx.createGain()
-  const bank=run?steps.run:steps.walk
+  const surface=indoors?steps.indoor:steps.outdoor
+  const bank=run?surface.run:surface.walk
   sound.buffer=bank[index++%bank.length]
-  sound.playbackRate.value=rate
-  gain.gain.value=volume
-  sound.connect(gain).connect(output||(run?ctx.destination:walkFilter))
+  sound.playbackRate.value=rate*(indoors ? 1.14 : 1)
+  gain.gain.value=volume*(indoors ? .8 : 1)
+  sound.connect(gain).connect(output||(run||indoors?ctx.destination:walkFilter))
   sound.start()
  }
  function play(id){
   if(ctx&&!quiet&&!document.hidden)cues[id]?.()
  }
  document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){radio?.({},null);motor?.stop();motor=null}
   if(document.hidden&&engine){engine({level:0});engine=null}
  })
- function update(state){
+ function update(state,rider,car){
+  if(car&&ctx?.state==='running'&&!document.hidden){
+   motor??=carAudio(ctx,fx)
+   motor.update(car)
+  }else if(motor){
+   motor.stop()
+   motor=null
+  }
+  radio?.(state,document.hidden?null:rider)
+  indoors=!!state.interior
   if(busLoopEnabled&&state.bus&&ctx?.state==='running'&&!document.hidden){
    engine??=busEngine(ctx,fx)
    engine(state.bus)

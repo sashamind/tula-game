@@ -1,3 +1,6 @@
+import {radioRider} from './radioRider.js'
+import {bikeRoutes,footRoutes,cyclist,courier} from './deliveryRoutes.js'
+import {dressCourier,deliveryPack,drawBike} from './couriers.js'
 import {blockPoint} from '../world/navigation.js'
 
 // Sidewalk stretches in the same west/south grid as the buildings.
@@ -24,14 +27,14 @@ export const stops=[
 export function approaches(person,x,y,a,b){
  if(person.hidden)return false
  const next=(a-person.x)**2+(b-person.y)**2
- return next<.92**2 && next<(x-person.x)**2+(y-person.y)**2
+ return next<(person.collisionRadius??.92)**2 && next<(x-person.x)**2+(y-person.y)**2
 }
 
-export function walker(route,random=Math.random){
+export function walker(route,random=Math.random,project=blockPoint){
  const [w,s,u,v]=route
- const [x,y]=blockPoint(w,s)
+ const [x,y]=project(w,s)
  const stationary=u===undefined
- const [a,b]=stationary?[x,y]:blockPoint(u,v)
+ const [a,b]=stationary?[x,y]:project(u,v)
  const length=Math.hypot(a-x,b-y)
  const angle=stationary?random()*Math.PI*2:Math.atan2(a-x,y-b)
  let direction=random()<.5?1:-1
@@ -69,9 +72,17 @@ export function walker(route,random=Math.random){
  return p
 }
 
-export function createPedestrians(T,scene,guests=[]){
+export function createPedestrians(T,scene,guests=[],preview){
  const people=[...routes,...stops].map(route=>walker(route))
+ for(const route of footRoutes)people.push(courier(route))
+ for(const [i,route] of bikeRoutes.entries())people.push(cyclist(route,preview==='#couriers'&&i===0 ? .015:undefined))
+ const randomCount=people.length
+ people.push(radioRider(preview==='#radio'))
  people.push(...guests)
+ return renderPeople(T,scene,people,randomCount)
+}
+
+export function renderPeople(T,scene,people,randomCount,indoors=false){
  const coats=[0xa54435,0x325755,0xde983c,0x515672,0x364055,0x915464,0x64794c,0xbca68c]
  const pants=[0x304562,0x343338,0x514539,0x46525b]
  const faces=[0xe7ab82,0xd18c60,0xf2c8a5,0xa96548]
@@ -79,11 +90,16 @@ export function createPedestrians(T,scene,guests=[]){
  const pick=list=>list[Math.floor(Math.random()*list.length)]
  // Two batches for all bodies and shoes, one for contact shadows.
  const cloth=new T.MeshStandardMaterial({roughness:.95})
+ const bikes=people.filter(p=>p.bike).length
+ const couriers=people.filter(p=>p.delivery).length
+ const rim=bikes?new T.InstancedMesh(new T.TorusGeometry(.38,.04,5,20).rotateY(Math.PI/2),cloth,2*bikes):null
  const round=new T.InstancedMesh(new T.SphereGeometry(.5,8,6),cloth,people.length*14)
- const box=new T.InstancedMesh(new T.BoxGeometry(),cloth,people.length*6)
+ const box=new T.InstancedMesh(new T.BoxGeometry(),cloth,people.length*6+50*bikes+5*couriers+(people.some(p=>p.editor)?5:0))
  const shadow=new T.InstancedMesh(new T.CircleGeometry(.47,12).rotateX(-Math.PI/2),
   new T.MeshBasicMaterial({color:0x101524,transparent:true,opacity:.23,depthWrite:false}),people.length)
- for(const mesh of [round,box,shadow]){
+ const batches=[round,box,shadow]
+ if(rim)batches.push(rim)
+ for(const mesh of batches){
   // r128 allocates colors using the current count, before batching starts.
   if(mesh!==shadow)mesh.setColorAt(0,new T.Color())
   mesh.frustumCulled=false
@@ -103,39 +119,62 @@ export function createPedestrians(T,scene,guests=[]){
   mesh.setMatrixAt(i,matrix.multiplyMatrices(root.matrix,part.matrix))
   if(building&&mesh!==shadow)mesh.setColorAt(i,color.setHex(tint).convertSRGBToLinear())
  }
- for(const p of people){
-  if(guests.includes(p))continue
+ let courierIndex=1
+ for(const p of people.slice(0,randomCount)){
   Object.assign(p,{coat:pick(coats),legs:pick(pants),skin:pick(faces),hat:pick(hats),
    scarf:pick([0xe5bd73,0x6a3644,0x283142,0xdbcdb1]),height:.81+Math.random()*.16,
    long:Math.random()<.45,bag:Math.random()<.36})
+  if(p.delivery||p.bike)dressCourier(p,courierIndex++)
  }
  function update(dt,player){
-  round.count=box.count=shadow.count=0
+  for(const mesh of batches)mesh.count=0
   for(const p of people){
    p.step(dt,player)
-   root.position.set(p.x,p.hidden?-1000:.17+(p.elevation||0),-p.y)
+   root.position.set(p.x,p.hidden?-1000:(indoors ? .02 : .17)+(p.elevation||0),-p.y)
    root.rotation.y=p.heading
    root.scale.setScalar(p.height)
    root.updateMatrix()
    put(shadow,0,0,.005,0,1,1,.78)
+   if(p.bike){drawBike(p,put,box,round,rim);continue}
    const swing=Math.sin(p.phase)*p.pace
-   const bob=.055*Math.abs(swing)
+   const bob=p.seated?-.48:.055*Math.abs(swing)
    put(round,p.coat,0,1.24+bob,0,.83,1.04,.61)
    put(round,p.coat,0,(p.long?.86:1.04)+bob,0,.82,p.long?.71:.53,.61)
    put(round,p.scarf,0,1.64+bob,0,.68,.26,.61)
    put(round,p.skin,0,1.94+bob,.045,.58,.64,.59)
    put(round,p.hat,0,2.1+bob,-.035,.64,.47,.65)
    put(round,p.hat,0,2.04+bob,-.02,.68,.19,.68)
+   if(p.editor){
+    put(box,0x222531,0,1.94+bob,.337,.44,.032,.03)
+    for(const side of [-1,1])put(box,0x273342,side*.14,1.93+bob,.322,.205,.135,.048)
+   }
+   if(p.apron){
+    put(box,0x21496b,0,1.08,.305,.61,.92,.1)
+    put(box,0xfff1de,.13,1.41,.365,.21,.08,.02)
+   }
+   if(p.delivery)deliveryPack(p,put,box,bob)
    if(p.bag)put(box,p.scarf,0,1.25+bob,-.33,.55,.64,.25)
    for(const side of [-1,1]){
     const f=side*swing, lift=Math.max(0,side*Math.cos(p.phase))*p.pace*.14
-    put(round,p.coat,side*.403,1.27+bob,-f*.16,.275,.8,.31,f*.45)
-    put(round,p.skin,side*.417,.88+bob,-f*.32,.19,.21,.21)
+    if(p.editor){
+     put(round,p.coat,side*.36,.91,.11,.26,.54,.27,-.55)
+     put(box,p.coat,side*.3,.94,.37,.19,.18,.45)
+     put(round,p.skin,side*.26,1,.62,.18,.13,.2)
+    }else{
+     put(round,p.coat,side*.403,1.27+bob,-f*.16,.275,.8,.31,f*.45)
+     put(round,p.skin,side*.417,.88+bob,-f*.32,.19,.21,.21)
+    }
+    if(p.seated){
+     put(round,p.legs,side*.17,.61,.19,.32,.32,.65)
+     put(round,p.legs,side*.17,.34,.45,.28,.59,.28)
+     put(box,0x292a30,side*.17,.1,.54,.27,.18,.39)
+     continue
+    }
     put(round,p.legs,side*.17,.57+lift,0,.335,1,.34,-f*.57)
     put(box,0x292a30,side*.17,.11+lift,.065+f*.245,.30,.21,.48)
    }
   }
-  for(const mesh of [round,box,shadow])mesh.instanceMatrix.needsUpdate=true
+  for(const mesh of batches)mesh.instanceMatrix.needsUpdate=true
   building=false
  }
  update(0)

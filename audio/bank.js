@@ -1,4 +1,4 @@
-export function decodeSteps(bytes){
+export function decodeSteps(bytes,walk=[10,7920],run=[8,6240]){
  const pcm=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
  let offset=0
  function read(count,length){
@@ -8,5 +8,5 @@ export function decodeSteps(bytes){
    return step
   })
  }
- return {walk:read(10,7920),run:read(8,6240)}
+ return {walk:read(...walk),run:read(...run)}
 }

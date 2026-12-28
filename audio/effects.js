@@ -30,6 +30,15 @@ export function effects(ctx,out){
   tone(hz*2.03,hz*2.03,.012,.16,delay)
  }
  return {
+  carDoor(){rustle(2100,450,.17,.1);tone(132,49,.15,.23,.055);rustle(530,115,.32,.24,.05)},
+  carStart(){
+   this.carDoor()
+   for(let i=0;i<4;i++){
+    const t=.23+i*.078
+    rustle(1050,280,.14,.12,t)
+    tone(86+i*10,48,.07,.105,t)
+   }
+  },
   jump(){rustle(420,2150,.23,.32);tone(145,318,.052,.23)},
   land(){tone(116,48,.13,.21);rustle(620,140,.19,.22)},
   talk(){tone(370,440,.044,.11);tone(554,550,.032,.17,.062)},

@@ -116,7 +116,7 @@ def oktava(p):
   B(s,-20,21.16,2.84,2.32,.16,'a4a39c')
  flush('ОКТАВА • Завод и фонари кровли')
  # Courtyard elevation, stair tower and industrial sash windows.
- for s in [35,43,54,63,72]:
+ for s in [35,43,54,63,69.2]:
   glazing(s,0,.23,5.25 if s==54 else 3.8,5.27,4,4)
  B(22,0,0,20,5,23.5,tower);solid(22,1.25,20,2.5)
  B(22,0,23.5,20.24,5.25,.25,steel)
@@ -140,14 +140,15 @@ def oktava(p):
  flush('ОКТАВА • Башня и витражи')
  for f in range(5):sign(30.42,2.65,2.1+f*4.58,str(f+1),1.18,white)
  # Coffee entrance on the left end of the veranda, facing the yard.
- B(75.6,.18,.17,2.38,.26,3.15,black)
+ cafe=85.6-13.25
+ B(cafe,.18,.17,2.38,.26,3.15,black)
  for side in [-1,1]:
-  B(75.6+side*.56,.335,.34,1.02,.08,2.76,'456270')
-  B(75.6+side*.13,.43,1.22,.055,.07,.63,white)
- B(75.3,.34,3.48,5.08,.38,1.46,'165BFF')
- B(75.3,.34,4.94,5.12,.42,.055,white)
+  B(cafe+side*.56,.335,.34,1.02,.08,2.76,'456270')
+  B(cafe+side*.13,.43,1.22,.055,.07,.63,white)
+ B(cafe,.34,3.48,5.08,.38,1.46,'165BFF')
+ B(cafe,.34,4.94,5.12,.42,.055,white)
  flush('ОКТАВА • Вход в кофейню Волна')
- sign(75.3,.56,4.21,'ВОЛНА',4.24,white)
+ sign(cafe,.56,4.21,'ВОЛНА',4.24,white)
  sign(48.4,.18,4.42,'ОКТАВА',4.72,white)
  sign(62,-W-.35,3.34,'СТУДИЯ ЗВУКОЗАПИСИ',10,white,pi)
  sign(18,2.74,1.28,'ОКТАВА',9.4,white)
@@ -172,12 +173,13 @@ def oktava(p):
  flush('ОКТАВА • Галерея на Энгельса')
  # Gallery with two runs, intermediate landing and diagonal truss bracing.
  for d in [.72,4.25]:
-  for s in [30,36,42,48,54,60,66,72]:
+  for s in [30,36,42,48,54,60,66,70.95]:
    B(s,d,.17,.19,.19,10.36,orange)
    rod((s,.72,10.31),(s,4.25,10.31),.103,orange)
-   if s!=72:
-    rod((s,.72,10.28),(s+6,4.25,10.28),.056,orange)
-    rod((s,4.25,10.28),(s+6,.72,10.28),.056,orange)
+   if s!=70.95:
+    end=min(70.95,s+6)
+    rod((s,.72,10.28),(end,4.25,10.28),.056,orange)
+    rod((s,4.25,10.28),(end,.72,10.28),.056,orange)
   B(51,d,10.2,42,.22,.33,orange)
  B(54,2.55,5.31,7,5.1,.23,orange)
  B(31.5,2.72,5.32,4,3.12,.22,orange)
@@ -238,6 +240,14 @@ def oktava(p):
   B(27.75+.5*j,42,5.9,.05,.1,1.35,black)
  B(32.5,42,7.23,10,.15,.13,black)
  B(32.5,42.21,5.81,5.8,.12,1.57,black)
+ # Close the edge of the paving from Volna to the mural building.
+ span=22.55
+ B(78,span/2,.12,.28,span,.58,brick)
+ for z in [.69,2.35]:B(78,span/2,z,.12,span,.1,black)
+ for j in range(10):B(78,span*j/9,.17,.14,.14,2.28,black)
+ for j in range(1,90):
+  if j%10:B(78,span*j/90,.7,.05,.04,1.67,black)
+ solid(78,span/2,.31,span)
  for start,stop,d in [(0,27.5,42),(37.5,39,42),(60,63,42),(72,78,42)]:
   B((start+stop)/2,d,.17,stop-start,.28,.53,brick)
   B((start+stop)/2,d,2.35,stop-start,.12,.1,black);solid((start+stop)/2,d,stop-start,.31)

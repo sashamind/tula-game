@@ -19,7 +19,7 @@ export function bindTouch(state,interaction,canvas){
   knob.style.transform=''
   stick.classList.remove('run')
  }
- function reset(){stop();touches.clear()}
+ function reset(){state.brake=false;stop();touches.clear()}
  function move(e){
   if(e.pointerId!==owner)return
   const b=stick.getBoundingClientRect(),r=b.width*.33
@@ -64,7 +64,15 @@ export function bindTouch(state,interaction,canvas){
  window.addEventListener('blur',reset)
  document.addEventListener('visibilitychange',reset)
  window.addEventListener('resize',reset)
- document.querySelector('#jump').onclick=()=>{
+ const jump=document.querySelector('#jump')
+ jump.onpointerdown=e=>{
+  if(!state.driving)return
+  jump.setPointerCapture(e.pointerId)
+  state.brake=true
+ }
+ jump.onpointerup=jump.onpointercancel=jump.onlostpointercapture=()=>{state.brake=false}
+ jump.onclick=()=>{
+  if(state.driving)return
   if(!state.map&&!interaction.active&&!menu.open)state.jumpRequested=true
  }
  map.onclick=()=>{if(state.interior)state.interior.exit();else state.map=!state.map;reset()}
@@ -93,7 +101,7 @@ export function bindTouch(state,interaction,canvas){
    window.dispatchEvent(new KeyboardEvent('keyup',{code}))
    return
   }
-  if(b.dataset.place){
+  if(b.dataset.place&&!state.driving){
    const id=b.dataset.place
    state.pitch=defaultPitch
    state.course=null

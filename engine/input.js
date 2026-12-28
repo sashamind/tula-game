@@ -22,6 +22,12 @@ export function bindInput(state,interaction,canvas){
    if(interaction.active)release()
    return
   }
+  if(state.driving){
+   if(e.code==='Space')e.preventDefault()
+   if(e.code==='KeyM'&&!e.repeat){release();state.map=!state.map}
+   state.keys[e.code]=1
+   return
+  }
   if(e.code==='Space'){
    e.preventDefault()
    if(!e.repeat&&!state.map)state.jumpRequested=true

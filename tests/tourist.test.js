@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cafes,coffeePoints,touristStory} from '../quests/tourist.js'
-import {blocked} from '../world/navigation.js'
+import {blocked,blockPoint} from '../world/navigation.js'
 import {compile,nearest} from '../engine/content.js'
 
 function storage(){
@@ -31,7 +31,22 @@ for(const [id,cafe] of Object.entries(cafes)){
   const direction=Math.sign(cafe.path[0][1]-91)
   assert.equal(start.direct(id,-direction),false)
   assert.equal(load().stage,'retry')
-  assert.ok(start.direct(id,direction))
+  assert.equal(start.person.radius,0)
+  assert.equal(start.direct(id,direction),false)
+  t+=2000
+  const midway=load()
+  assert.equal(midway.person.pace,1)
+  assert.equal(nearest([midway.person],midway.person),undefined)
+  const [x,y]=blockPoint(15.7,91-direction*5.2)
+  assert.ok(Math.hypot(midway.person.x-x,midway.person.y-y)<.001)
+  t+=3000
+  const retry=load()
+  const [sx,sy]=blockPoint(15.7,91-direction*12)
+  assert.ok(Math.hypot(retry.person.x-sx,retry.person.y-sy)<.001)
+  assert.equal(retry.person.pace,0)
+  assert.equal(nearest([retry.person],retry.person),retry.person)
+  assert.ok(retry.direct(id,direction))
+  assert.ok(Math.hypot(load().person.x-sx,load().person.y-sy)<.001)
   const story=load()
   assert.equal(story.cafe,cafe)
   const p=story.person
@@ -102,4 +117,32 @@ test('Ответ скрывает только выбранную тему, ср
  time+=60000
  assert.ok(load().available('plans')&&load().available('anna-0'))
  for(const topic of ['thanks','waiting','anna-1'])assert.equal(load().available(topic),false)
+})
+
+test('Турист может снова ошибиться и выбрать другую кофейню с места остановки',()=>{
+ let time=0
+ const store=storage(),load=()=>touristStory(store,()=>time)
+ const story=load()
+ story.visit('cup')
+ story.visit('zernovaya')
+ story.direct('cup',1)
+ time+=5000
+ assert.equal(load().direct('cup',1),false)
+ time+=5000
+ const retry=load()
+ const [x,y]=blockPoint(15.7,115)
+ assert.ok(Math.hypot(retry.person.x-x,retry.person.y-y)<.001)
+ assert.ok(retry.direct('zernovaya',1))
+ time+=90000
+ assert.ok(load().arrived)
+ assert.equal(load().cafe,cafes.zernovaya)
+})
+
+test('Старое сохранение после ошибки оставляет туриста у остановки',()=>{
+ const store=storage()
+ store.setItem('',JSON.stringify({stage:'retry',departed:0,visited:['cup']}))
+ const story=touristStory(store)
+ const [x,y]=blockPoint(15.7,91)
+ assert.ok(Math.hypot(story.person.x-x,story.person.y-y)<.001)
+ assert.ok(story.direct('cup',-1))
 })

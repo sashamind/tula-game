@@ -1,7 +1,8 @@
 // Metres, facing the courtyard facade. x=0 at station 85.6 in oktava.py,
 // y=0 on the glazing. The first 11 m are below the outdoor veranda.
+export const cafeYard=13.25,cafeHall=11.2
 export const doors=[
- [37.2,'Октава',1.25],[10,'Волна',1.05],[75.6,'Музей станка',1.2]
+ [37.2,'Октава',1.25],[cafeYard,'Волна',1.05],[75.6,'Музей станка',1.2]
 ]
 export function outside(x,d){
  const s=85.6-x
@@ -9,6 +10,8 @@ export function outside(x,d){
 }
 // Foot of the central flight, looking along the painted corridor stripe.
 export const stairStart=79,corridorAxis=14.4
+export const laptopGuest={x:17.45,y:7.52}
+export const barista={x:4.48,y:6.6}
 export function floorPlan(){
  const blocks=[],items=[]
  function obstacle(x,y,w,d){blocks.push([x-w/2-.31,x+w/2+.31,y-d/2-.31,y+d/2+.31])}
@@ -18,7 +21,7 @@ export function floorPlan(){
  }
  function wall(a,b,y){item('wall',(a+b)/2,y,b-a,.18)}
  for(const x of [3,20,33,41,73,78])item('wall',x,5.5,.2,11)
- for(const [a,b] of [[0,14],[17,33],[41,73]])wall(a,b,11)
+ for(const [a,b] of [[0,cafeHall-1.5],[cafeHall+1.5,33],[41,73]])wall(a,b,11)
  for(const [a,b] of [[43,48],[51,62],[65,72]])wall(a,b,17)
  wall(78,85.6,10.45)
  wall(72,85.6,18.35)
@@ -80,12 +83,24 @@ export function portals(state,build,coffee){
   room??=build()
   room.exit=()=>leave(x)
   previous={w:state.w,r:state.r,pitch:state.pitch}
-  place({x,y:1.65,r:0,w:18,pitch:.68,heading:Math.PI,interior:room})
+  place({x,y:1.65,r:0,w:22,pitch:.68,heading:Math.PI,interior:room})
  }
  const points=doors.flatMap(([x,name,d])=>[
   {...outside(x,d),radius:1.8,elevation:0,title:'Войти · '+name,travel:()=>enter(x)},
   {x,y:.45,radius:1.85,elevation:0,title:'Выйти во двор',indoor:true,travel:()=>leave(x)}
  ])
- points.push({...coffee,x:7.25,y:6.6,radius:2.15,elevation:0,indoor:true})
+ // The customer stands across the counter from the barista.
+ points.push({...coffee,title:'Бариста «Волны»',
+  x:barista.x+2.55,y:barista.y,radius:1.35,elevation:0,indoor:true})
+ points.push({...laptopGuest,title:'Поздороваться',radius:2.05,elevation:0,indoor:true,
+  chats:[
+   ['Привет!','Привет.','Чем занимаешься?','Надо кое-что написать. Извини, мне бы сейчас поработать.','Ладно, не отвлекаю.'],
+   ['Это опять я.','Ага, привет ещё раз.','Как пишется?','Пока больше стираю.','Бывает. Удачи!'],
+   ['Кофе здесь как?','Вкусный, пока горячий.','А у тебя уже остыл?','Дважды.','Пойду и я себе возьму.'],
+   ['Ну как, продвигается?','Да, вроде пошло.','А про что пишешь?','Давай я сначала допишу, а потом расскажу?','Договорились.'],
+   ['Не мешаю?','Секунду…','Конечно.','Всё, записал. А то чуть мысль не потерял.','Пойду, пока не спугнул следующую.'],
+   ['Ты всё тут?','Ага. И ты, смотрю, тоже.','Мне тут нравится.','Мне тоже. Особенно за этим столиком.','Тогда не буду занимать.'],
+   ['Как дела?','Перерыв у меня.','А чего тогда в ноутбук смотришь?','Хороший вопрос.','Отдыхай!']
+  ]})
  return {points,enter}
 }

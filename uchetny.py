@@ -85,16 +85,17 @@ def uchetny(dw,ds):
      .12,length,.36,12.45,'bc7057',heading)
  for w,name,c in [(68,'АЛМАПРИНТ','743c34'),(74,'МАСТЕР-71','354655'),(84,'JAWSSPOT','452d29'),(94,'КБ','a12f2c')]:
   shop(w,name,c)
- for w in [62,65,68,71,74,77,83,86,89,92]:
+ for w in [62,65,68,71,74,77,83,86,92,89]:
+  if w==89:flush('Учётный • Витрины и парковка')
   s=front(w)+5.59
   paint=[cream,'435669','777c85','833b36'][w%4]
-  tile(w,s,.44,1.85,4.25,.8,paint,True)
+  tile(w,s,.44,1.85,4.25,.8,paint,w!=89)
   tile(w,s,1.24,1.7,2.6,.53,'344757')
   tile(w,s,1.77,1.65,2.38,.09,paint)
   for k in [-1,1]:
    tile(w+.61*k,s+2.13,.77,.41,.07,.17,cream)
    tile(w,s+1.38*k,.17,1.96,.56,.52,dark)
- flush('Учётный • Витрины и парковка')
+ flush('SecretCar')
  # Zernovaya, facing the green building on the narrow end of the lane.
  tile(28,264.67,.1,5.4,.51,4.48,'e7dac0',True)
  tile(27.5,264.31,.48,1.52,.23,2.7,dark,True)

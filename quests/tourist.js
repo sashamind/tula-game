@@ -16,16 +16,18 @@ export const cafes={
  cult:{name:'Кофе Культ',door:[194,17],path:soviet(196)},
  pims:{name:'PIMS',door:[175,108],path:[...stairs,[174,111]],hint:'Во дворе Нуар Дома, наверху у ступеней.'},
  surf:{name:'Сёрф',door:[175,127],path:[...stairs,[174,124]],hint:'Во дворе Нуар Дома, по лестнице к вывеске SURF.'},
- volna:{name:'Волна',door:[156,284.5],path:[...yard,[115,115],[115,205],[116,205],[116,237],[121,237],[121,239],[151,239],[151,282],[154,282]],hint:'Во дворе «Октавы», слева под верандой.'}
+ volna:{name:'Волна',door:[156,281.6],path:[...yard,[115,115],[115,205],[116,205],[116,237],[121,237],[121,239],[151,239],[151,282],[154,282]],hint:'Во дворе «Октавы», слева под верандой.'}
 }
 export const coffeePoints=Object.entries(cafes).filter(([,c])=>c.door).map(([id,c])=>{
  const [x,y]=blockPoint(...c.door)
  return {id,x,y,elevation:ground(x,y),radius:2.8,offer:'coffee',title:c.name+' · кофе'}
 })
 
-function route(id){
- let last=blockPoint(15.7,91),length=0
- const segments=cafes[id].path.map(pair=>{
+const startSouth=91
+const onAvenue=value=>Number.isFinite(value)&&value>=27&&value<=240
+function route(origin,path){
+ let last=blockPoint(15.7,origin),length=0
+ const segments=path.map(pair=>{
   const [x,y]=last
   last=blockPoint(...pair)
   const dx=last[0]-x,dy=last[1]-y
@@ -46,6 +48,7 @@ export function touristStory(storage,now=Date.now){
  const visited=new Set()
  const turns=new Map(),lastAsked=new Map()
  let destination='zernovaya'
+ let origin=startSouth,stop=null
  let meeting=null,metAnna=false
  let stage='ask',departed=0,temporary=false
  try{
@@ -61,6 +64,8 @@ export function touristStory(storage,now=Date.now){
     if(Number.isFinite(time))lastAsked.set(topic,Math.min(time,now()))
    }
    stage=saved.stage
+   if(onAvenue(saved.origin))origin=saved.origin
+   if(stage==='retry'&&onAvenue(saved.stop)&&saved.stop!==origin)stop=saved.stop
    if(stages.indexOf(stage)>=3){
     meeting=Number.isFinite(saved.meeting)?Math.min(now(),saved.meeting):now()-65000
     metAnna=saved.metAnna===true
@@ -68,11 +73,20 @@ export function touristStory(storage,now=Date.now){
    departed=Math.min(now(),saved.departed)
   }
  }catch{temporary=true}
- let trip=route(destination)
+ function itinerary(){
+  if(stop===null)return route(origin,cafes[destination].path)
+  // At the ends of the walkable stretch, turn back a few steps to wait.
+  const path=[]
+  if(origin===27&&stop===31)path.push([15.7,24])
+  if(origin===240&&stop===236)path.push([15.7,243])
+  path.push([15.7,stop])
+  return route(origin,path)
+ }
+ let trip=itinerary()
  function change(next){
   if(next==='met'&&meeting===null)meeting=now()
   stage=next
-  if(next==='walking')departed=now()
+  if(next==='walking'||next==='retry')departed=now()
   save()
  }
  function visit(id){
@@ -82,14 +96,22 @@ export function touristStory(storage,now=Date.now){
  }
  function direct(choice,direction){
   if(!['ask','retry'].includes(stage))return false
-  const matches=Object.keys(cafes).filter(id=>Math.sign(cafes[id].path[0][1]-91)===direction)
-  if(!matches.length)return false
-  if(choice&&(!visited.has(choice)||!matches.includes(choice))){
+  if(direction!==1&&direction!==-1)return false
+  if(choice&&!visited.has(choice))return false
+  if(stop!==null&&distance()<trip.length)return false
+  origin=stop??origin
+  const matches=Object.keys(cafes).filter(id=>Math.sign(cafes[id].path[0][1]-origin)===direction)
+  if(choice&&!matches.includes(choice)){
+   stop=Math.max(27,Math.min(240,origin+direction*12))
+   if(stop===origin)stop=origin-direction*4
+   trip=itinerary()
    change('retry')
+   person.step()
    return false
   }
+  stop=null
   destination=choice||matches[Math.floor(Math.random()*matches.length)]
-  trip=route(destination)
+  trip=itinerary()
   change('walking')
   return true
  }
@@ -106,13 +128,13 @@ export function touristStory(storage,now=Date.now){
   return lines[count%lines.length]
  }
  function save(){
-  try{storage.setItem(key,JSON.stringify({lastAsked:Object.fromEntries(lastAsked),turns:Object.fromEntries(turns),meeting,metAnna,stage,departed,destination,visited:[...visited]}))}catch{temporary=true}
+  try{storage.setItem(key,JSON.stringify({lastAsked:Object.fromEntries(lastAsked),turns:Object.fromEntries(turns),meeting,metAnna,stage,departed,destination,origin,stop,visited:[...visited]}))}catch{temporary=true}
  }
- const person={id:'tourist',radius:3,elevation:0,phase:0,pace:0,coat:0x138c91,
+ const person={id:'tourist',heading:2.55,radius:3,elevation:0,phase:0,pace:0,coat:0x138c91,
   scarf:0xffb52f,legs:0x243650,skin:0xe9b58e,hat:0xff782e,height:.97,long:false,bag:true}
  function distance(){
-  if(stage==='ask'||stage==='retry')return 0
-  if(stage!=='walking')return trip.length
+  if(stage==='ask'||(stage==='retry'&&stop===null))return 0
+  if(stage!=='walking'&&stage!=='retry')return trip.length
   return Math.min(trip.length,Math.max(0,now()-departed)*speed/1000)
  }
  function position(d){
@@ -121,9 +143,14 @@ export function touristStory(storage,now=Date.now){
   const x=segment.x+fraction*segment.dx,y=segment.y+fraction*segment.dy
   return {x,y,elevation:ground(x,y),phase:d*2.7}
  }
- const friend={id:'anna',coat:0x9c416a,scarf:0xffe6ac,legs:0x283154,skin:0xefbc94,hat:0xffcdaa,height:.92,long:true,bag:true}
+ const friend={id:'anna',x:0,y:0,heading:0,phase:0,pace:0,coat:0x9c416a,scarf:0xffe6ac,legs:0x283154,skin:0xefbc94,hat:0xffcdaa,height:.92,long:true,bag:true}
  friend.step=()=>{
-  const elapsed=meeting===null?-1:now()-meeting-60000
+  if(meeting===null){
+   friend.hidden=true
+   friend.radius=0
+   return
+  }
+  const elapsed=now()-meeting-60000
   const remaining=Math.max(0,10-Math.max(0,elapsed)*.002)
   const d=trip.length-2-remaining
   const pos=position(d),ahead=position(d+.1)
@@ -141,7 +168,9 @@ export function touristStory(storage,now=Date.now){
  person.step=()=>{
   const d=distance()
   const pos=position(d),{x,y}=pos
-  person.pace=stage==='walking'&&d<trip.length?1:0
+  const lost=stage==='retry'&&stop!==null
+  person.pace=(stage==='walking'||lost)&&d<trip.length?1:0
+  person.radius=lost&&person.pace?0:3
   if(person.pace&&Math.hypot(x-person.x,y-person.y)>.001)person.heading=Math.atan2(x-person.x,person.y-y)
   if(!person.pace)person.heading=d?1:2.55
   Object.assign(person,{...pos,title:stages.indexOf(stage)>=3?'И. · поговорить':'Турист · поговорить'})
@@ -149,7 +178,12 @@ export function touristStory(storage,now=Date.now){
  person.step()
  function ilyaNote(){
   if(stage==='ask')return ''
-  if(stage==='retry')return 'Турист в оранжевой шапке у остановки «Проспект Ленина» сверяется с картой.'
+  if(stage==='retry'){
+   if(stop===null)return 'Турист в оранжевой шапке у остановки «Проспект Ленина» сверяется с картой.'
+   if(stop===startSouth)return 'Турист в оранжевой шапке вернулся к остановке «Проспект Ленина».'
+   const side=stop<startSouth?'в сторону Советской':'в сторону Учётного переулка'
+   return 'Турист в оранжевой шапке ушёл по проспекту '+side+'. Кажется, я указал ему неверную дорогу.'
+  }
   if(stage==='walking')return 'Подсказал туристу в оранжевой шапке, где выпить кофе.'
   if(stage==='met')return 'И. · у кофейни «'+cafes[destination].name+'». Можно узнать о нём побольше.'
   if(stage==='sound')return 'И. · звукорежиссёр и художник по звуку.'
@@ -159,5 +193,5 @@ export function touristStory(storage,now=Date.now){
   return ilyaNote()+(metAnna?'\nА. · подруга И. Снимает город на видео.':'')
  }
  return {available,nextLine,friend,introduce,get metAnna(){return metAnna},person,change,journal,visit,visited,direct,get cafe(){return cafes[destination]},get stage(){return stage},get temporary(){return temporary},
-  get arrived(){return distance()>=trip.length}}
+  get arrived(){return stage!=='retry'&&distance()>=trip.length}}
 }

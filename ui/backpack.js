@@ -1,18 +1,21 @@
+import {buyEdition,editions} from '../quests/press.js'
+import {newspaper} from './press.js'
 import {drinkIcon} from './drinkIcon.js'
 import {exchangeUI} from './exchange.js'
 import {items} from '../quests/exchange.js'
 import {closedHours} from '../quests/street.js'
 import {consume,describe,drinks,menus} from '../engine/drinks.js'
 
-export function backpack(state){
+export function backpack(state,panel,add){
  const key='gorod-t.wallet.v1',bag=document.querySelector('#bag')
- const data={money:2000,stock:{},stamp:false,exchange:""}
+ const data={money:2000,stock:{},press:[],stamp:false,exchange:""}
  let temporary=false
  try{
   const saved=JSON.parse(localStorage.getItem(key))
   if(saved&&Number.isSafeInteger(saved.money)&&saved.money>=0){
    if(Object.hasOwn(items,saved.exchange)||saved.exchange==='redeemed')data.exchange=saved.exchange
    data.money=saved.money
+   if(Array.isArray(saved.press))data.press=editions.filter(e=>saved.press.includes(e.id)).map(e=>e.id)
    data.stamp=!!saved.stamp
    for(const id of Object.keys(drinks)){
     const count=saved.stock?.[id]??(id==='classic'?saved.coffee:0)
@@ -28,6 +31,13 @@ export function backpack(state){
    const item=document.createElement('p')
    item.textContent=items[data.exchange]
    bag.append(item)
+  }
+  for(const edition of editions){
+   if(!data.press.includes(edition.id))continue
+   const read=document.createElement('button')
+   read.textContent='Открыть · '+edition.name
+   read.onclick=()=>newspaper(panel,add,state.sound,edition.id)
+   bag.append(read)
   }
   const note=document.createElement('p')
   for(const [id,count] of Object.entries(data.stock)){
@@ -50,7 +60,7 @@ export function backpack(state){
    bag.append(use)
   }
   if(Object.values(data.stock).some(Boolean))note.textContent='До двух разных напитков одновременно. Повторный продлевает эффект максимум вдвое.'
-  else if(!data.stamp&&!items[data.exchange])note.textContent='Пока пусто. Загляни за значком в «Октаву» или за напитком в кофейню.'
+  else if(!data.press.length&&!data.stamp&&!items[data.exchange])note.textContent='Пока пусто. Загляни за значком в «Октаву» или за напитком в кофейню.'
   bag.append(note)
   if(temporary)bag.append(' · Только в этой вкладке')
  }
@@ -66,6 +76,36 @@ export function backpack(state){
  }
  render()
  const trades=exchangeUI(data,save,state)
+ function confirmPurchase(button,item,buy){
+  if(button.disabled||data.money<item.price)return
+  const purchase=document.querySelector('#purchase')
+  purchase.querySelector('strong').textContent='Купить «'+item.name+'» за '+item.price+' ₽?'
+  purchase.querySelector('p').textContent='После покупки останется '+(data.money-item.price)+' ₽'
+  purchase.returnValue=''
+  purchase.onclose=()=>{
+   if(purchase.returnValue==='buy'&&button.isConnected&&data.money>=item.price)buy()
+  }
+  purchase.showModal()
+ }
+ function press(){
+  panel.replaceChildren()
+  add('h2','Роспечать')
+  add('p','Баланс · '+data.money+' ₽. Купленные издания останутся в рюкзаке.')
+  for(const edition of editions){
+   const owned=data.press.includes(edition.id)
+   const read=()=>newspaper(panel,add,state.sound,edition.id,press)
+   const button=add('button',edition.name+' · '+(owned?'Открыть':edition.price+' ₽'))
+   button.disabled=!owned&&data.money<edition.price
+   if(button.disabled)button.textContent+=' · Не хватает денег'
+   button.onclick=owned?read:()=>confirmPurchase(button,edition,()=>{
+    if(!buyEdition(data,edition))return
+    state.sound?.('buy')
+    save()
+    read()
+   })
+  }
+  add('button','Отойти').onclick=()=>panel.close()
+ }
  function shop(p,add){
   if(p.offer==='postcard')return trades.store(add)
   if(p.offer==='stamp'){
@@ -82,23 +122,13 @@ export function backpack(state){
    return
   }
   const note=add('p','')
-  const purchase=document.querySelector('#purchase')
   const options=menus[p.id]||['classic']
   const buttons=options.map(id=>{
    const d=drinks[id]
    const button=add('button',d.name+' · '+d.price+' ₽')
    details(button,d)
    button.prepend(drinkIcon(id))
-   button.onclick=()=>{
-    if(button.disabled||data.money<d.price)return
-    purchase.querySelector('strong').textContent='Купить «'+d.name+'» за '+d.price+' ₽?'
-    purchase.querySelector('p').textContent='После покупки останется '+(data.money-d.price)+' ₽'
-    purchase.returnValue=''
-    purchase.onclose=()=>{
-     if(purchase.returnValue==='buy'&&button.isConnected&&data.money>=d.price)buy()
-    }
-    purchase.showModal()
-   }
+   button.onclick=()=>confirmPurchase(button,d,buy)
    function buy(){
     if(closedHours(p.id,state.hour)){
      for(const b of buttons)b.disabled=true
@@ -119,5 +149,5 @@ export function backpack(state){
   }
   refresh()
  }
- return {shop,trades}
+ return {shop,trades,press}
 }

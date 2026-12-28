@@ -12,7 +12,7 @@ export function createState(){
 }
 export function move(state,dt,people=[]){
  let {x,y,keys,tick}=state
- const personAt=(a,b)=>people.length&&ground(a,b)<1.6&&people.find(p=>approaches(p,x,y,a,b))
+ const personAt=(a,b)=>people.length&&(state.interior?.height(a,b)??ground(a,b))<1.6&&people.find(p=>approaches(p,x,y,a,b))
  const wall=state.interior?.blocked??blocked
  const collides=(a,b)=>wall(a,b,x,y)||personAt(a,b)
  let k=(a,b)=>keys[a]||keys[b]||0

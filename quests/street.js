@@ -1,3 +1,4 @@
+import {outside} from '../engine/oktavaInterior.js'
 import {blockPoint,ground} from '../world/navigation.js'
 import {showMural} from '../world/locations.js'
 
@@ -132,11 +133,10 @@ export function streetScenes(T,scene){
    ['Это где?',['В Центральном переулке, за зелёным баком.','В Центральном. Загляните за бак, там рама.']],
    ['С картиной?',['Ну да. Думал, в окне кто-то стоит. А окно нарисовано.','Я без очков ночью и с манекеном как-то разговорился.']]])
  const box=new T.BoxGeometry()
- function bin(id,w,s){
-  const [x,y]=blockPoint(w,s)
+ function bin(id,{x,y},angle){
   const group=new T.Group()
   group.position.set(x,.17,-y)
-  group.rotation.y=-.57
+  group.rotation.y=angle
   function part(color,a,b,c,width,height,depth){
    const m=new T.Mesh(box,new T.MeshStandardMaterial({color}))
    m.scale.set(width,height,depth)
@@ -175,8 +175,12 @@ export function streetScenes(T,scene){
    refresh()
   }})
  }
- bin('lane',35,103)
- bin('yard',149,245)
+ const [x,y]=blockPoint(35,103)
+ bin('lane',{x,y},-.57)
+ // Face the lane along the short end wall of the factory.
+ for(const [id,d] of [['yard-2',-26.2],['yard',-28],['yard-3',-29.8]]){
+  bin(id,outside(87,d),Math.atan2(.531251,-.847215))
+ }
  function update(hour){
   for(const p of guests){
    const active=p.start<p.end?hour>=p.start&&hour<p.end:hour>=p.start||hour<p.end

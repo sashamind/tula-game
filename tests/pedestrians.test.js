@@ -69,3 +69,108 @@ test('Встречный прохожий разворачивается пер�
  assert(closest>=.92&&closest<1.15)
  assert(Math.hypot(p.x-x,p.y-y)>3)
 })
+
+import {footRoutes,bikeRoutes,cyclist} from '../characters/deliveryRoutes.js'
+test('Курьеры проходят по ровной поверхности с запасом для рюкзака',()=>{
+ function clear(x,y){
+  for(const [a,b] of [[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){
+   assert(!blocked(x+a,y+b)&&ground(x+a,y+b)===0)
+  }
+ }
+ for(const route of [...footRoutes,...bikeRoutes]){
+  for(let d=0;d<route.length;d+=.14)clear(...route.at(d))
+ }
+})
+test('Велосипедист уступает игроку и продолжает движение после остановки',()=>{
+ const rider=cyclist(bikeRoutes[0],.1)
+ const player={x:rider.x+4*Math.sin(rider.heading),y:rider.y-4*Math.cos(rider.heading),elevation:0}
+ for(let i=0;i<60;i++)rider.step(.05,player)
+ const dist=Math.hypot(player.x-rider.x,player.y-rider.y)
+ assert(dist>=1.65&&dist<1.9)
+ const phase=rider.phase
+ rider.step(.05,player)
+ assert.equal(rider.phase,phase)
+ rider.step(.05)
+ assert(rider.phase>phase)
+})
+
+import {bikeRadio,radioMix,radioLoop} from '../audio/bikeRadio.js'
+test('Велосипедист с колонкой ездит отдельно от двенадцати курьеров',()=>{
+ const {people}=createPedestrians(T,new T.Scene())
+ assert.equal(people.filter(p=>p.pack).length,12)
+ assert.equal(people.filter(p=>p.radio&&p.bike&&!p.pack).length,1)
+})
+test('Колонка слышна рядом, учитывает поворот камеры и замолкает внутри',()=>{
+ const player={x:0,y:0,r:0},bike={x:6,y:0}
+ const [volume,pan]=radioMix(player,bike)
+ assert(volume>radioMix(player,{x:20,y:0})[0])
+ assert(pan>0&&radioMix({...player,r:Math.PI},bike)[1]<0)
+ for(const state of [{map:true},{interior:{}}])assert.equal(radioMix({...player,...state},bike)[0],0)
+ assert.equal(radioMix(player,{x:35,y:0})[0],0)
+ assert.equal(radioMix(player,null)[0],0)
+ const loop=radioLoop()
+ assert(loop.some(v=>Math.abs(v)>.3))
+ assert(loop.every(v=>Number.isFinite(v)&&Math.abs(v)*.54<1))
+})
+
+import {radioRider,radioPosition,rideLength} from '../characters/radioRider.js'
+test('Велосипедист уезжает за карту, через 150 секунд возвращается с той же стороны',()=>{
+ const rider=radioRider(true,()=>.5)
+ for(const end of [rideLength,0]){
+  for(let i=0;i<2200&&!rider.hidden;i++)rider.step(.1)
+  assert.ok(rider.hidden)
+  assert.deepEqual([rider.x,rider.y],radioPosition(end))
+  assert.ok(blocked(rider.x,rider.y))
+  assert.equal(radioMix({x:rider.x,y:rider.y,r:0},rider)[0],0)
+  rider.step(149)
+  assert.ok(rider.hidden)
+  rider.step(1)
+  assert(!rider.hidden)
+  rider.step(.1)
+  const [x,y]=radioPosition(end)
+  const dist=Math.hypot(rider.x-x,rider.y-y)
+  assert(dist>0&&dist<.5)
+ }
+})
+
+test('При возвращении меняется трек, а при повторном сближении остаётся прежний',()=>{
+ const starts=[]
+ const ctx={
+  createGain:()=>({gain:{setTargetAtTime(){}},connect(){}}),
+  createBuffer:(_,length)=>({length,copyToChannel(samples){
+   assert(samples.every(v=>Number.isFinite(v)&&Math.abs(v)*.54<1))
+  }}),
+  createBufferSource:()=>({connect(){},stop(){},start(){starts.push(this.buffer.length)}})
+ }
+ const update=bikeRadio(ctx),rider=radioRider(true,()=>.5)
+ for(let trip=0;trip<4;trip++){
+  const listener={x:rider.x,y:rider.y,r:0}
+  assert.equal(rider.trip,trip)
+  update(listener,rider)
+  update(listener,null)
+  update(listener,rider)
+  for(let i=0;i<2200&&!rider.hidden;i++)rider.step(.1)
+  assert.equal(rider.trip,trip)
+  update(listener,rider)
+  rider.step(150)
+ }
+ assert.deepEqual(starts,[384000,512000,320000,384000])
+})
+
+import {nearest} from '../engine/content.js'
+test('У остановки можно пройти в обе стороны через зону разговора',()=>{
+ const [x,y]=blockPoint(15.7,97)
+ const guest={x,y,radius:2.6,elevation:0}
+ for(const direction of [1,-1]){
+  const state=createState()
+  const [a,b]=blockPoint(14.4,97-4*direction)
+  Object.assign(state,{x:a,y:b,r:0,stick:{u:-.54*direction,v:-.842*direction}})
+  let offered=false
+  for(let i=0;i<34;i++){
+   move(state,.05,[guest])
+   if(nearest([guest],state)===guest)offered=true
+  }
+  assert(offered)
+  assert(Math.hypot(state.x-a,state.y-b)>7.8)
+ }
+})

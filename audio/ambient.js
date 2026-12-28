@@ -40,4 +40,5 @@ export function bindMusic(){
    music.volume=0
   }else if(started)play()
  })
+ return ()=>enabled&&!document.hidden
 }

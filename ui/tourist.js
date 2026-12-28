@@ -38,7 +38,7 @@ export function touristDialogue(story,panel,add,state,trades){
     const ok=story.direct(choice,direction)
     refresh()
     if(ok)page('Турист','Спасибо! Пока!')
-    else page('Турист','Погоди, на карте эта кофейня в другой стороне. Покажешь ещё раз?',[['Попробовать ещё раз',talk]])
+    else panel.close()
    }
    wheel.append(button)
   }
@@ -77,7 +77,7 @@ export function touristDialogue(story,panel,add,state,trades){
    page('Турист',stage==='ask'?next('ask',[
     'Привет! Я не местный. Не подскажешь, где тут можно выпить кофе?',
     'Извини, ещё раз про кофе. Может, вспомнилось какое-нибудь место?'
-   ]):next('retry',['А если отсюда идти, мне в какую сторону?','Давай ещё раз, а то я, по-моему, карту вверх ногами держу.']),choices)
+   ]):'А где кофейня?',choices)
   }else if(stage==='walking'){
    if(!story.arrived)return page('Турист',next('walk',['Спасибо, дальше я сам!','Вроде туда иду. Если что, спрошу ещё у кого-нибудь.']))
    page('Турист',next('arrived',['О, привет! Нашёл, спасибо. Кофе отличный. Кстати, я И.','А мы так и не познакомились. Я И. А тебя как зовут?']),[

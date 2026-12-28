@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {doors,floorPlan,outside,portals} from '../engine/oktavaInterior.js'
+import {cafeHall,cafeYard,doors,floorPlan,outside,portals} from '../engine/oktavaInterior.js'
 import {nearest} from '../engine/content.js'
 import {blocked,oktavaLocal,ground} from '../world/navigation.js'
 import {createState,move} from '../engine/movement.js'
@@ -30,7 +30,7 @@ test('Октава: все открытые помещения и выходы �
   seen.add(key)
   queue.push([x+1,y],[x-1,y],[x,y+1],[x,y-1])
  }
- for(const [x,y] of [[10,1],[76,1],[7,5],[48.5,21],[64,20],[76,17],[8,18],[28,18]]){
+ for(const [x,y] of [[cafeYard,1],[76,1],[7,5],[48.5,21],[64,20],[76,17],[8,18],[28,18]]){
   assert(seen.has(x*800+y*4),x+','+y)
  }
 })
@@ -65,11 +65,17 @@ test('Волна: проход из зала между витражами и з
  const {items,blocked}=floorPlan()
  const bar=items.find(p=>p.kind==='bar')
  assert(bar.x<10&&bar.d>bar.w)
- for(let y=9.5;y<=13;y+=.1)assert(!blocked(15.6,y))
- for(const x of [6,12,18,19.5])assert(blocked(x,11))
+ for(let y=9.5;y<=13;y+=.1)assert(!blocked(cafeHall,y))
+ for(const x of [6,14,18,19.5])assert(blocked(x,11))
  const state=createState()
  const hall=portals(state,floorPlan,{id:'volna'})
- hall.enter(10)
+ hall.enter(cafeYard)
+ assert.equal(state.w,22)
+ assert.equal(nearest(hall.points,state).title,'Выйти во двор')
+ for(const [x,y] of [[4.5,6.6],[7,4],[8.6,6.6]]){
+  Object.assign(state,{x,y})
+  assert.equal(nearest(hall.points,state),undefined)
+ }
  Object.assign(state,{x:bar.x+1.4,y:bar.y})
  assert(!blocked(state.x,state.y))
  assert.equal(nearest(hall.points,state).id,'volna')

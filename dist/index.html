@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Город Т</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23152830'/%3E%3Cpath fill='%23ffcb65' d='M5 6H27V12H19V27H13V12H5Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="game.css?v=7d24df7b4fac">
 <main id="loading" role="status"><b>Город Т</b><progress></progress><span>Загружаем квартал…</span></main>
 <div id="arrival" hidden>
  <button id="introSkip">Пропустить</button>
@@ -13,6 +13,8 @@
 <footer>WASD / ↑↓←→　ходьба　　 Shift　бег　 Пробел　прыжок　　 <span id="mouseHint">Клик · обзор мышью</span>　　 Колесо　масштаб　　 M　карта　　 I　рюкзак</footer>
 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
 <div id="energy" hidden><span></span><progress max="100" aria-label="Выносливость"></progress><small></small></div>
+<output id="speed"></output>
+<footer id="driveHelp">W / S　газ и задний ход　　 A / D　руль　　 Пробел　тормоз　　 F　выйти после остановки</footer>
 <output id="prompt" hidden></output>
 <dialog id="interaction"></dialog>
 <nav id="mobile">
@@ -45,4 +47,4 @@
   <button value="buy">Да, купить</button>
  </form>
 </dialog>
-<script src="game.js"></script>
+<script src="game.js?v=a981f34d0989" data-model="Tula.glb?v=10a82cbb8302"></script>

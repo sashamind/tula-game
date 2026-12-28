@@ -40,7 +40,7 @@ export function nearest(points,state){
  for(const p of points){
   if(!!p.indoor!==!!state.interior||p.hidden||p.radius<=0)continue
   const d=Math.hypot(p.x-state.x,p.y-state.y)
-  if(d<=p.radius&&d<distance&&Math.abs(p.elevation-state.elevation)<1){
+  if(d<=p.radius&&d<distance&&Math.abs(p.elevation-state.elevation)<1&&(!p.available||p.available(state))){
    best=p
    distance=d
   }

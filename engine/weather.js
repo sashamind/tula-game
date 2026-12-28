@@ -104,7 +104,8 @@ export function createWeather(T,{scene,camera,renderer},city,trim,square){
    const next=['spring','summer','autumn','winter'].includes(preview)?preview:seasonAt(new Date())
    if(next!==season){season=next;paint(season);square.visible=trim.visible=season==='winter'}
   }
-  footprints(state,dt,season==='winter')
+  state.winter=season==='winter'
+  footprints(state,dt,state.winter)
   flakes.visible=false
   if(season!=='winter')return
   t+=dt

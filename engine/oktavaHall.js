@@ -1,9 +1,10 @@
+import {visitors} from '../characters/oktavaVisitors.js'
 import {streetView} from './oktavaStreet.js'
-import {corridorAxis,floorPlan,doors,outside,roomName} from './oktavaInterior.js'
+import {cafeHall,cafeYard,corridorAxis,floorPlan,doors,outside,roomName} from './oktavaInterior.js'
 
 export function entryFrames(T,scene){
  for(const [x] of doors){
-  if(x===10)continue // Volna has its own glazed doorway in the city mesh.
+  if(x===cafeYard)continue // Volna has its own glazed doorway in the city mesh.
   const group=new T.Group(),p=outside(x,.12)
   group.position.set(p.x,0,-p.y)
   group.rotation.y=Math.atan2(.847215,.531251)
@@ -96,11 +97,11 @@ export function buildHall(T,city){
   box(x,25.9,0,.07,.17,2.98,ink)
  }
  current=fixed
- glazing(3,8.6,0,4);glazing(11.4,20,0,6)
+ glazing(3,cafeYard-1.4,0,6);glazing(cafeYard+1.4,20,0,4)
  for(const [x] of doors){
-  current=section([x,0,x===10?2.8:8,.3,0,4.7])
-  if(x===10){
-   glazing(8.6,11.4,0,2)
+  current=section([x,0,x===cafeYard?2.8:8,.3,0,4.7])
+  if(x===cafeYard){
+   glazing(x-1.4,x+1.4,0,2)
    box(x,0,2.99,2.8,.16,.45,ink)
    for(const side of [-1,1])box(x+side*.13,.14,1.02,.05,.06,.65,ink)
   }else{
@@ -108,10 +109,10 @@ export function buildHall(T,city){
    for(const side of [-1,1])box(x+side*.65,.1,.1,1.22,.08,2.9,0x98c2ce)
   }
   sign('ВЫХОД',x,.18,3.24,1.4,.38,0x00875c,Math.PI)
-  if(x!==10)for(const side of [-1,1])box(x+side*2.7,0,0,2.6,.15,4.7,steel)
+  if(x!==cafeYard)for(const side of [-1,1])box(x+side*2.7,0,0,2.6,.15,4.7,steel)
  }
- for(const [x,title,c] of [[49.5,'БИБЛИОТЕКА',0xe88a0e],[63.5,'ТЕХЛАБ',0x216246],[15.5,'ВОЛНА',blue]]){
-  const y=x===15.5?11:17
+ for(const [x,title,c] of [[49.5,'БИБЛИОТЕКА',0xe88a0e],[63.5,'ТЕХЛАБ',0x216246],[cafeHall,'ВОЛНА',blue]]){
+  const y=x===cafeHall?11:17
   current=section([x,y,3.4,.31,2.95,3.65])
   for(const side of [-1,1])box(x+side*1.52,y,0,.12,.31,3.52,ink)
   box(x,y,3,3.36,.3,.64,c)
@@ -130,10 +131,12 @@ export function buildHall(T,city){
  for(const x of [34.4,40])box(x,9,3.9,.04,.04,1,steel)
  for(const x of [33.16,40.84,73.16,77.84]){
   current=section([x,5.5,.3,11,0,5])
-  for(let y=2;y<10;y+=2.6){
-   box(x,y,.93,.12,1.86,2.04,ink)
-   box(x,y,1,.15,1.72,1.89,y<4?0xf45723:blue)
-   for(let j=0;j<5;j++)box(x,y-.58+.21*j,1.17,.18,.11,.44+.29*j,white)
+  const narrow=x===77.84
+  const posters=narrow?[1.2,3.25,7.1,10.25]:[2,4.6,7.2,9.8]
+  for(const y of posters){
+   box(x,y,.93,.12,narrow?1.08:1.86,2.04,ink)
+   box(x,y,1,.15,narrow ? .98:1.72,1.89,y<4?0xf45723:blue)
+   for(let j=0;j<5;j++)box(x,y+(j-2)*(narrow ? .17:.21),1.17,.18,.11,.44+.29*j,white)
   }
  }
  // Suspended light bars, exposed dark conduits and contact shadows.
@@ -157,6 +160,14 @@ export function buildHall(T,city){
   const top={wall:5,pillar:4.8,books:3.2,stack:1.9,divider:3.7,cabinet:3.7,plant:1.9,lab:1.7}[kind]
   if(top)current=section([x,y,w,d,0,top])
   if(kind==='wall'){
+   if(x===78){
+    for(const doorY of [5.55,8.75]){
+     box(x-.11,doorY,.04,.1,1.7,2.99,steel)
+     box(x-.18,doorY,.08,.08,1.49,2.77,ink)
+     box(x-.26,doorY-.53,1.2,.07,.06,.41,white)
+    }
+    sign('ГАРДЕРОБ',x-.19,8.75,3.35,2.44,.55,white,-Math.PI/2,ink)
+   }
    if(w>d&&(y===17||y===11&&x-w/2<20)){
     const a=x-w/2,b=x+w/2
     const left=y===11?Math.max(3,a):a,right=y===11?Math.min(20,b):b
@@ -166,7 +177,7 @@ export function buildHall(T,city){
     continue
    }
    box(x,y,0,w,d,4.85,x===20?0x233d58:grey)
-   if(w>d){
+   if(w>d&&y!==10.45){
     for(let a=x-w/2+1;a<x+w/2-1;a+=4){
      box(a,y+.11,.04,1.7,.1,2.99,steel)
      box(a,y+.18,.08,1.49,.08,2.77,ink)
@@ -276,7 +287,13 @@ export function buildHall(T,city){
     box(x,y+.87*side,.44,.51,.5,.065,red)
     box(x,y+side*1.08,.48,.5,.095,.46,red)
    }
-   round(x,y,.83,.14,.17,white)
+   if(x===17.45&&y===6.65){
+    round(x-.41,y,.805,.14,.17,white)
+    box(x,y+.21,.805,.59,.4,.03,grey)
+    box(x,y+.18,.835,.52,.21,.01,ink)
+    box(x,y+.02,.835,.59,.035,.37,steel)
+    light(x,y+.041,.86,.54,.008,.32,0xcce6ff)
+   }else round(x,y,.83,.14,.17,white)
   }
   if(kind==='bar'){
    box(x,y,0,w,d,1,white);box(x,y,1,w+.08,d+.08,.1,oak)
@@ -307,7 +324,6 @@ export function buildHall(T,city){
    }
   }
   if(kind==='stairs'){
-   sign('ГАРДЕРОБ',79.6,10.59,3.35,2.44,.55,white,Math.PI,ink)
    current=section(null)
    current.group.rotation.y=-Math.PI/2
    current.group.position.set(x-13,0,-y)
@@ -375,8 +391,11 @@ export function buildHall(T,city){
  const occluders=sections.filter(p=>p.bounds&&p.group.children.length)
  for(const {group} of occluders)for(const mesh of group.children)mesh.userData.base=mesh.material.opacity
  const ray=new T.Ray(),bounds=new T.Box3()
+ const animateVisitors=visitors(T,scene)
  let first=true
- return {scene,blocked,height,update({x,y,r,pitch,jumpHeight=0},dt){
+ return {scene,blocked,height,people:animateVisitors.people,update(state,dt){
+  animateVisitors(dt,state)
+  const {x,y,r,pitch,jumpHeight=0}=state
   yard.visible=Math.cos(r)<-.01
   street.visible=y>8&&Math.cos(r)>-.45
   ray.origin.set(x,height(x,y)+jumpHeight+.88,-y)

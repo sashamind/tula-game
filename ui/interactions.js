@@ -3,11 +3,13 @@ import {touristDialogue} from './tourist.js'
 import {backpack} from './backpack.js'
 import {nearest} from '../engine/content.js'
 
-export function interactions(points,state,progress,story){
+export function interactions(points,state,progress,story,vehicle){
  const prompt=document.querySelector('#prompt')
  const panel=document.querySelector('#interaction')
- const {shop,trades}=points.some(p=>p.offer)?backpack(state):{}
+ const {shop,trades,press}=points.some(p=>p.offer||p.id==='press')?backpack(state,panel,add):{}
+ const museumClosed={title:'Музей временно закрыт.'}
  let current,session
+ const nextChat=new Map()
  if(state.sound)panel.addEventListener('click',e=>{
   if(e.target.closest('button'))state.sound?.('answer')
  },true)
@@ -19,19 +21,85 @@ export function interactions(points,state,progress,story){
   return element
  }
  const tourist=story&&touristDialogue(story,panel,add,state,trades)
+ function baristaMenu(p){
+  const close=add('button','Попрощаться')
+  close.onclick=()=>panel.close()
+  function screen(){
+   panel.replaceChildren()
+   add('h2',p.title)
+  }
+  function menu(){
+   screen()
+   add('p','Привет! Что-нибудь приготовить?').className='speech'
+   add('button','Заказать что-нибудь').onclick=()=>{
+    screen()
+    const hours=closedHours(p.id,state.hour)
+    if(hours)add('p','Сейчас закрыто. Часы работы в игре · '+hours)
+    else{
+     shop(p,add)
+     trades.visit(p,add)
+    }
+    add('button','Назад').onclick=menu
+    panel.append(close)
+   }
+   add('button','Поговорить').onclick=()=>{
+    state.sound?.('talk')
+    screen()
+    const questions=[
+     ['Как дела?', 'Хорошо! Сегодня впервые получилось нарисовать лебедя на капучино. Обычно выходит утка.'],
+     ['Как смена?', 'Сейчас тихо. А час назад тут очередь до самого коридора стояла.'],
+     ['А ты сам что пьёшь?', 'Воду. Только никому не говори.']
+    ]
+    for(const [question,answer] of questions){
+     add('button',question).onclick=()=>{
+      screen()
+      add('p',answer).className='speech'
+      add('button','Вернуться к меню').onclick=menu
+      panel.append(close)
+     }
+    }
+    add('button','Назад').onclick=menu
+    panel.append(close)
+   }
+   panel.append(close)
+  }
+  menu()
+ }
  function open(){
-  const p=nearest(points,state)
+  const p=state.driving?vehicle:nearest(points,state)
   if(!p||panel.open)return
   if(p.travel){p.travel();return}
   state.keys={}
-  if(p.local||p===story?.person||p===story?.friend||p.npc)state.sound?.('talk')
-  else if(p.offer)state.sound?.('shop')
+  if(p.chats||p.local||p===story?.person||p===story?.friend||p.npc)state.sound?.('talk')
+  else if(p.offer||p.id==='press')state.sound?.('shop')
   else if(!p.inspect)state.sound?.('menu')
   session=new AbortController()
   const {signal}=session
   panel.replaceChildren()
+  if(p.id==='press'){press();panel.showModal();return}
   if(p===story?.friend){tourist.anna();panel.showModal();return}
   if(p===story?.person){tourist.talk();panel.showModal();return}
+  if(p.id==='volna'&&p.indoor&&p.offer){baristaMenu(p);panel.showModal();return}
+  if(p.chats){
+   const index=nextChat.get(p)??0
+   const lines=p.chats[index]
+   add('h2','Посетитель с ноутбуком')
+   const speech=add('p','')
+   speech.className='speech'
+   speech.hidden=true
+   let turn=0
+   const reply=add('button',lines[0])
+   reply.onclick=()=>{
+    if(turn===0)nextChat.set(p,index+1<p.chats.length?index+1:1)
+    const answer=lines[++turn]
+    if(!answer){panel.close();return}
+    speech.hidden=false
+    speech.textContent=answer
+    reply.textContent=lines[++turn]
+   }
+   panel.showModal()
+   return
+  }
   add('h2',p.npc?.name||p.title)
   for(const line of p.dialogue?.lines||[])add('p',line).className='speech'
   const close=add('button','Закрыть')
@@ -73,11 +141,14 @@ export function interactions(points,state,progress,story){
   panel.showModal()
  }
  return {open,get active(){return panel.open},update(){
-  const next=panel.open?undefined:nearest(points,state)
+  const upstairs=state.interior&&state.elevation>=3.55
+  const next=panel.open?undefined:upstairs?museumClosed:state.driving?vehicle:nearest(points,state)
   if(next?.offer==='coffee'&&!closedHours(next.id,state.hour))story?.visit(next.id)
-  if(next===current)return
+  if(next===current&&next!==vehicle)return
   current=next
   prompt.hidden=!next
-  if(next)prompt.textContent=(globalThis.matchMedia?.('(pointer:coarse)').matches?'':'F　')+next.title
+  if(next===museumClosed)prompt.textContent=next.title
+  else if(state.driving&&next?.title!=='Выйти из машины')prompt.textContent=next.title
+  else if(next)prompt.textContent=(globalThis.matchMedia?.('(pointer:coarse)').matches?'':'F　')+next.title
  }}
 }
