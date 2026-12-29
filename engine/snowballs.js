@@ -77,7 +77,7 @@ function scenery(T,city){
  return {trace,prepare}
 }
 
-export function snowballs(T,{scene,camera},city,state,people,friends){
+export function snowballs(T,{scene,camera},city,state,people,friends,snowman){
  const {trace,prepare}=scenery(T,city)
  const button=document.querySelector('#snowThrow'),hint=document.querySelector('#snowHint')
  const bubble=document.querySelector('#snowReply'),screen=new T.Vector3()
@@ -157,6 +157,15 @@ export function snowballs(T,{scene,camera},city,state,people,friends){
    ball.t=Math.min(stop,ball.t+.016)
    const q=shot.at(ball.t)
    body.position.set(q.x,q.h,-q.y)
+   if(owner===state&&snowman?.intact&&!snowman.hidden){
+    const dx=q.x-snowman.x,dy=q.y-snowman.y
+    if([[.61,.64],[1.31,.48],[1.96,.39]].some(([h,r])=>dx*dx+dy*dy+(q.h-h)**2<=(r+.145)**2)){
+     const start=shot.at(0)
+     impact(body)
+     say(snowman,snowman.hit(Math.hypot(start.x-snowman.x,start.y-snowman.y)))
+     return true
+    }
+   }
    for(const p of actors){
     if(p===owner||p.hidden||p.elevation>1)continue
     const distance=Math.hypot(p.x-q.x,p.y-q.y)

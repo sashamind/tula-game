@@ -1,3 +1,4 @@
+import {parkSpot} from './snowman.js'
 import {snowballs,snowFriends} from './snowballs.js'
 import {tennisPlayer} from './tableTennis.js'
 import {noirFront} from './noirFront.js'
@@ -67,7 +68,7 @@ async function startCity(g){
  const street=streetScenes(T,scene,[ascentPhoto,laneView,lukaPhoto])
  const opponent=tennisPlayer(),friends=snowFriends()
  const pedestrians=createPedestrians(T,scene,[...friends,opponent,story.person,story.friend,...street.guests],location.hash)
- const updateSnow=snowballs(T,world,g.scene,state,pedestrians.people,friends)
+ const updateSnow=snowballs(T,world,g.scene,state,pedestrians.people,friends,street.snowman.point)
  const radioRider=pedestrians.people.find(p=>p.radio)
  const collisions=[...pedestrians.people,...street.obstacles]
  const drive=driving(state,collisions)
@@ -112,7 +113,7 @@ async function startCity(g){
   location.reload()
  }
  // Explicit preview locations keep their own start and leave the save intact.
- if(!/^#(?:[0-9]|m[23]?|oktava(?:-yard|-windows|-books|-lab|-coffee|-glass|-foyer|-stairs|-upstairs|-museum)?|noir(?:-surf|-grp|-front)?|souvenirs|corner|kasha|snow|tennis|eco|drive|radio|couriers|press|bins|lane|tram|v|test)$/.test(location.hash)){
+ if(!/^#(?:[0-9]|m[23]?|oktava(?:-yard|-windows|-books|-lab|-coffee|-glass|-foyer|-stairs|-upstairs|-museum)?|noir(?:-surf|-grp|-front)?|souvenirs|corner|kasha|snowman|snow|tennis|eco|drive|radio|couriers|press|bins|lane|tram|v|test)$/.test(location.hash)){
   const persist=rememberPosition(state)
   const save=()=>{if(!restarting&&!intro&&!state.interior&&!state.driving)persist()}
   setInterval(save,1000)
@@ -120,6 +121,7 @@ async function startCity(g){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
  }
  if(/^#m[23]?$/.test(location.hash))showMural(state,Number(location.hash[2]||1)-1)
+ if(location.hash==='#snowman')Object.assign(state,{x:parkSpot[0]+1.08,y:parkSpot[1]-1.68,r:.57,w:14,pitch:.65,heading:Math.PI+.57})
  if(location.hash==='#snow')Object.assign(state,outside(54.6,20),{r:-2.13,w:24,pitch:.85})
  if(location.hash==='#tennis')Object.assign(state,outside(71.7,22.4),{r:2.58,w:13,pitch:.85})
  if(location.hash==='#eco')Object.assign(state,outside(12.8,37.5),{r:2.27,w:16,pitch:.68})
@@ -219,6 +221,7 @@ async function startCity(g){
   syncView(opening?.view??state,camera,canopy)
   updateFog(state)
   updateWeather(state,dt)
+  street.snowman.update(state.winter,dt)
   updateMapSky(state,dt)
   updateArch(state,dt)
   traffic(opening?.waiting?0:dt)

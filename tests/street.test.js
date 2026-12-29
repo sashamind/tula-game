@@ -45,3 +45,24 @@ test('Девушка в сквере рассказывает о мурале т
   assert.ok(route.hidden)
  }
 })
+
+test('Ведро из среднего бака, три дальних попадания и возврат ведра',()=>{
+ const storage={getItem(){return this.value},setItem(key,value){this.value=value}}
+ const a=streetProgress(storage)
+ assert.match(a.search('yard',100),/ведро/)
+ a.snowman.wear()
+ assert.equal(a.data.items.length,0)
+ a.search('yard',1800101)
+ assert.equal(a.snowman.carried,false)
+ a.snowman.hit(4.99)
+ a.snowman.hit(5)
+ a.snowman.hit(8)
+ const b=streetProgress(storage)
+ assert.equal(b.snowman.broken,false)
+ assert.equal(b.snowman.hat,true)
+ b.snowman.hit(6)
+ assert.equal(b.snowman.broken,true)
+ b.snowman.pickUp()
+ b.snowman.pickUp()
+ assert.deepEqual(streetProgress(storage).data.items.filter(s=>s.includes('ведро')),['Жестяное ведро'])
+})

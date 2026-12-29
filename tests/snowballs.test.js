@@ -49,3 +49,32 @@ test('Попадание, ответ, препятствие и отмена п�
   assert.equal(state.toss,0)
  }
 })
+
+test('Три броска с семи метров превращают снеговика в сугроб',async t=>{
+ const {buildSnowman,snowmanState,parkSpot}=await import('../engine/snowman.js')
+ const handlers={},ui={style:{}}
+ globalThis.window={addEventListener:(k,f)=>handlers[k]=f}
+ globalThis.document={querySelector:q=>q.startsWith('#')?ui:null}
+ t.after(()=>{delete globalThis.window;delete globalThis.document})
+ let now=0
+ const scene=new T.Scene(),model=snowmanState({items:[]},()=>{},()=>now)
+ const man=buildSnowman(T,scene,model,()=>{})
+ const [x,y]=parkSpot
+ const state={winter:true,x:x+7*Math.sin(.57),y:y-7*Math.cos(.57),r:.57}
+ const step=snowballs(T,{scene,camera:new T.OrthographicCamera()},new T.Group(),state,man.children,snowFriends(),man.point)
+ man.update(true,.01)
+ step(.01)
+ for(let i=1;i<=3;i++){
+  handlers.keydown({code:'KeyG'})
+  for(let j=0;j<18;j++)step(.05)
+  handlers.keyup({code:'KeyG'})
+  for(let j=0;j<28;j++){step(.05);man.update(true,.05)}
+  assert.equal(model.broken,i===3)
+ }
+ assert.equal(man.point.title,'Сугроб')
+ now+=86400000
+ man.update(true,.1)
+ assert.equal(man.point.intact,true)
+ man.update(false,.1)
+ assert.ok(man.point.hidden&&man.children.every(p=>p.hidden))
+})

@@ -70,7 +70,7 @@ export function backpack(state,panel,add){
    bag.append(use)
   }
   if(Object.values(data.stock).some(Boolean))note.textContent='До двух разных напитков одновременно. Повторный продлевает эффект максимум вдвое.'
-  else if(!data.gingerbread&&!data.press.length&&!data.stamp&&!items[data.exchange])note.textContent='Пока пусто. Загляни за значком в «Октаву» или за напитком в кофейню.'
+  else if(document.querySelector("#finds")?.hidden!==false&&!data.gingerbread&&!data.press.length&&!data.stamp&&!items[data.exchange])note.textContent='Пока пусто. Загляни за значком в «Октаву» или за напитком в кофейню.'
   bag.append(note)
   if(temporary)bag.append(' · Только в этой вкладке')
  }

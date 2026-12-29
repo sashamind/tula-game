@@ -1,3 +1,4 @@
+import {bucket,snowmanState,buildSnowman} from '../engine/snowman.js'
 import {goal} from '../engine/analytics.js'
 import {murals as art,muralCard} from '../ui/murals.js'
 import {outside} from '../engine/oktavaInterior.js'
@@ -36,6 +37,9 @@ export function streetProgress(storage){
    goal('painting_found')
    data.items.push('Картина в потёртой раме')
    result='За баком стоит картина. На обороте карандашом выведены две буквы — «А. К.». Ты забираешь её с собой.'
+  }else if(id==='yard'&&!data.snowBucket&&!data.items.includes(bucket)){
+   data.items.push(bucket)
+   result='Под картонкой нашлось жестяное ведро. Немного помятое, но целое.'
   }else{
    const item=['Газетная вырезка','Пакет с пакетами','Пустой баллончик',null,null][Math.floor(Math.random()*5)]
    if(item&&!data.items.includes(item))data.items.push(item)
@@ -44,7 +48,7 @@ export function streetProgress(storage){
   save()
   return result
  }
- return {data,discover,search,get temporary(){return temporary}}
+ return {data,discover,search,snowman:snowmanState(data,save),get temporary(){return temporary}}
 }
 
 export function parkConversation(found){
@@ -120,7 +124,9 @@ export function streetScenes(T,scene,photos){
    refresh()
   }}
  })
- const guests=[],obstacles=[]
+ const snowman=buildSnowman(T,scene,progress.snowman,refresh)
+ points.push(snowman.point)
+ const guests=[],obstacles=[snowman.point]
  function guest(w,s,title,coat,start,end,lines){
   const [x,y]=blockPoint(w,s)
   const p={x,y,title,local:start===18?'evening':'passerby',elevation:0,radius:2.6,coat,legs:0x263645,skin:0xe9b58e,hat:0x512e24,scarf:0xf9d380,height:.93,phase:0,pace:0,heading:1.9,long:true,
@@ -204,5 +210,5 @@ export function streetScenes(T,scene,photos){
    p.radius=active?2.6:-1
   }
  }
- return {update,points,guests,obstacles}
+ return {update,points,guests:[...guests,...snowman.children],obstacles,snowman}
 }
