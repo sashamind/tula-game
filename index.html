@@ -1,6 +1,21 @@
 <!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Город Т</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23152830'/%3E%3Cpath fill='%23ffcb65' d='M5 6H27V12H19V27H13V12H5Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=7d24df7b4fac">
+<script>
+const gameRoot=location.origin==='https://sashamind.github.io'?'/tula-game/':
+ ['https://gorod-t-game.ru','https://www.gorod-t-game.ru'].includes(location.origin)?'/':null
+if(gameRoot&&(location.pathname===gameRoot||location.pathname===gameRoot+'index.html')){
+ const id=116264547
+ window.ym=window.ym||function(){(window.ym.a=window.ym.a||[]).push(arguments)}
+ window.ym.l=Date.now()
+ const tag=document.createElement('script')
+ tag.async=true
+ tag.src='https://mc.yandex.ru/metrika/tag.js?id='+id
+ document.head.append(tag)
+ window.ym(id,'init',{ssr:true,clickmap:true,ecommerce:'dataLayer',referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true})
+ window.cityGoal=name=>window.ym(id,'reachGoal',name)
+}
+</script>
+<link rel="stylesheet" href="game.css?v=6da09335b5d5">
 <main id="loading" role="status"><b>Город Т</b><progress></progress><span>Загружаем квартал…</span></main>
 <div id="arrival" hidden>
  <button id="introSkip">Пропустить</button>
@@ -47,4 +62,4 @@
   <button value="buy">Да, купить</button>
  </form>
 </dialog>
-<script src="game.js?v=a981f34d0989" data-model="Tula.glb?v=10a82cbb8302"></script>
+<script src="game.js?v=c41d46482997" data-model="Tula.glb?v=0c81a9896839"></script>
