@@ -1,13 +1,26 @@
+import {snowballs,snowFriends} from './snowballs.js'
+import {tennisPlayer} from './tableTennis.js'
+import {noirFront} from './noirFront.js'
+import {noirPortals} from './noirPlan.js'
+import {buildNoir} from './noirHall.js'
+import {goal,startAnalytics} from './analytics.js'
+import {mapSky} from './mapSky.js'
+import {buildEcoPoint} from './ecoPoint.js'
+import ascentPhoto from '../assets/murals/aske.jpg'
+import laneView from '../assets/murals/lane.png'
+import lukaPhoto from '../assets/murals/luka.png'
+import {souvenirShop} from '../quests/gingerbread.js'
 import {driving,carView} from './driving.js'
 import {kiosk,pressKey} from '../quests/press.js'
-import {outside,portals} from './oktavaInterior.js'
+import {outside,portals,roomName} from './oktavaInterior.js'
 import {buildHall,entryFrames} from './oktavaHall.js'
 import {arrival,needsArrival,introKey} from './arrival.js'
 import {energyDisplay} from '../ui/energy.js'
 import {streetScenes,streetKey} from '../quests/street.js'
 import {touristStory,coffeePoints} from '../quests/tourist.js'
 import {createArch} from './arch.js'
-import {createPedestrians} from '../characters/pedestrians.js'
+import {sidewalkPoints} from '../ui/sidewalk.js'
+import {createPedestrians,stops} from '../characters/pedestrians.js'
 import {roofTrim} from './roofTrim.js'
 import {winterSquare} from './winterSquare.js'
 import {createWeather} from './weather.js'
@@ -50,8 +63,11 @@ async function startCity(g){
  let fresh=!location.hash
  try{fresh=fresh&&needsArrival(localStorage)}catch{}
  const story=touristStory()
- const street=streetScenes(T,scene)
- const pedestrians=createPedestrians(T,scene,[story.person,story.friend,...street.guests],location.hash)
+ buildEcoPoint(T,scene)
+ const street=streetScenes(T,scene,[ascentPhoto,laneView,lukaPhoto])
+ const opponent=tennisPlayer(),friends=snowFriends()
+ const pedestrians=createPedestrians(T,scene,[...friends,opponent,story.person,story.friend,...street.guests],location.hash)
+ const updateSnow=snowballs(T,world,g.scene,state,pedestrians.people,friends)
  const radioRider=pedestrians.people.find(p=>p.radio)
  const collisions=[...pedestrians.people,...street.obstacles]
  const drive=driving(state,collisions)
@@ -61,11 +77,14 @@ async function startCity(g){
  const square=winterSquare(T)
  scene.add(square)
  const updateFog=createFog(T,world)
+ const updateMapSky=mapSky(T,world)
  const updateWeather=createWeather(T,world,g.scene,trim,square)
  const updateArch=createArch(T,g.scene,trim)
  entryFrames(T,scene)
  const hall=portals(state,()=>buildHall(T,g.scene),coffeePoints.find(p=>p.id==='volna'))
- const interaction=interactions([drive.point,kiosk,...hall.points,...compile(),...coffeePoints.filter(p=>p.id!=='volna'),story.person,story.friend,...street.points],state,localProgress(),story,drive.point)
+ noirFront(T,scene)
+ const noir=noirPortals(state,()=>buildNoir(T,g.scene))
+ const interaction=interactions([drive.point,kiosk,souvenirShop,...hall.points,...noir.points,...compile(),...coffeePoints.filter(p=>p.id!=='volna'&&p.id!=='surf'&&p.id!=='grp'),story.person,story.friend,...street.points,opponent,...sidewalkPoints(stops,pedestrians.bystanders)],state,localProgress(),story,drive.point)
  let intro
  function control(){
   intro=null
@@ -93,7 +112,7 @@ async function startCity(g){
   location.reload()
  }
  // Explicit preview locations keep their own start and leave the save intact.
- if(!/^#(?:[0-9]|m[23]?|oktava(?:-yard|-windows|-books|-lab|-coffee|-glass|-foyer|-stairs|-upstairs|-museum)?|drive|radio|couriers|press|bins|lane|tram|v|test)$/.test(location.hash)){
+ if(!/^#(?:[0-9]|m[23]?|oktava(?:-yard|-windows|-books|-lab|-coffee|-glass|-foyer|-stairs|-upstairs|-museum)?|noir(?:-surf|-grp|-front)?|souvenirs|corner|kasha|snow|tennis|eco|drive|radio|couriers|press|bins|lane|tram|v|test)$/.test(location.hash)){
   const persist=rememberPosition(state)
   const save=()=>{if(!restarting&&!intro&&!state.interior&&!state.driving)persist()}
   setInterval(save,1000)
@@ -101,6 +120,18 @@ async function startCity(g){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
  }
  if(/^#m[23]?$/.test(location.hash))showMural(state,Number(location.hash[2]||1)-1)
+ if(location.hash==='#snow')Object.assign(state,outside(54.6,20),{r:-2.13,w:24,pitch:.85})
+ if(location.hash==='#tennis')Object.assign(state,outside(71.7,22.4),{r:2.58,w:13,pitch:.85})
+ if(location.hash==='#eco')Object.assign(state,outside(12.8,37.5),{r:2.27,w:16,pitch:.68})
+ if(location.hash==='#kasha')Object.assign(state,outside(31,14.55),{r:-1.73,w:29,pitch:.86})
+ if(location.hash==='#corner'){
+  const [x,y]=blockPoint(15.15,21.25)
+  Object.assign(state,{x,y,r:1.32,w:16,pitch:.6})
+ }
+ if(location.hash==='#souvenirs'){
+  const [x,y]=blockPoint(15,101.27)
+  Object.assign(state,{x,y,r:1.32,w:23,pitch:.55})
+ }
  if(location.hash==='#drive')drive.preview()
  if(location.hash==='#radio'){
   const [x,y]=blockPoint(59,16.7)
@@ -146,10 +177,26 @@ async function startCity(g){
   const [x,y,r,w]=preview
   Object.assign(state,{x,y,r,w,heading:Math.PI+r,pitch:y>20?.36:.44})
  }
+ if(location.hash==='#noir-front'){
+  const {x,y,elevation}=noir.points.find(p=>p.title==='Войти · GRP')
+  Object.assign(state,{x,y,elevation,r:1.01,w:16,pitch:.42})
+ }
+ if(location.hash==='#noir')noir.enter(0)
+ if(location.hash==='#noir-surf')noir.enter(1)
+ if(location.hash==='#noir-grp')noir.enter(2)
+ startAnalytics()
+ let wasMap=false,wasDriving=false,wasInside=false,wasCafe=false
  let clock=new T.Clock()
  function frame(){const dt=Math.min(.1,clock.getDelta());
+  if(state.map&&!wasMap)goal('map_open')
+  if(state.driving&&!wasDriving)goal('car_enter')
+  if(state.interior&&!state.interior.building&&!wasInside)goal('oktava_enter')
+  const cafe=!!state.interior&&!state.interior.building&&roomName(state.x,state.y)==='Кофейня «Волна»'
+  if(cafe&&!wasCafe)goal('volna_enter')
+  wasMap=!!state.map;wasDriving=!!state.driving;wasInside=!!state.interior;wasCafe=cafe
   updateDaylight(state)
   if(state.interior){
+   updateSnow(dt)
    state.w=Math.min(34,state.w)
    radioRider.step(dt)
    move(state,dt,state.interior.people)
@@ -172,8 +219,10 @@ async function startCity(g){
   syncView(opening?.view??state,camera,canopy)
   updateFog(state)
   updateWeather(state,dt)
+  updateMapSky(state,dt)
   updateArch(state,dt)
   traffic(opening?.waiting?0:dt)
+  updateSnow(dt,!!opening)
   pedestrians(dt,state)
   draw(opening?.actor??state)
   if(!opening)interaction.update()

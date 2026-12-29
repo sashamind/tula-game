@@ -1,3 +1,4 @@
+exec(open('kasha.py').read())
 def oktava(p):
  a=atan2(p[7][1]-p[1][1],p[7][0]-p[1][0])
  u,v=cos(a),sin(a);L=dist(p[1],p[7]);W=dist(p[0],p[1])
@@ -272,8 +273,8 @@ def oktava(p):
  for j in range(5):
   for f in range(2):
    glazing(41.55+4*j,41.52,.27+3.89*f,3.26,3.37,3)
-   glazing(41.55+4*j,18.28,.27+3.89*f,3.26,3.37,3,side=-1)
- for side in [39.6,59.5]:
+ kasha(B,pt,rod,solid,sign)
+ for side in [39.6]:
   for j in range(8):
    for k in range(3):
     d=18.45+j*2.85;z=.28+2.42*k

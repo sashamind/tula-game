@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cafes,coffeePoints,touristStory} from '../quests/tourist.js'
+import {cafes,coffeePoints,touristStory,startSouth} from '../quests/tourist.js'
 import {blocked,blockPoint} from '../world/navigation.js'
 import {compile,nearest} from '../engine/content.js'
 
@@ -14,7 +14,7 @@ test('Без посещений турист выбирает кофейню в 
   const story=touristStory(storage())
   assert.equal(story.visited.size,0)
   assert.ok(story.direct(null,direction))
-  assert.equal(Math.sign(story.cafe.path[0][1]-91),direction)
+  assert.equal(Math.sign(story.cafe.path[0][1]-startSouth),direction)
  }
 })
 
@@ -28,7 +28,7 @@ for(const [id,cafe] of Object.entries(cafes)){
   load().visit(id)
   const start=load()
   assert.ok(start.visited.has(id))
-  const direction=Math.sign(cafe.path[0][1]-91)
+  const direction=Math.sign(cafe.path[0][1]-startSouth)
   assert.equal(start.direct(id,-direction),false)
   assert.equal(load().stage,'retry')
   assert.equal(start.person.radius,0)
@@ -37,11 +37,11 @@ for(const [id,cafe] of Object.entries(cafes)){
   const midway=load()
   assert.equal(midway.person.pace,1)
   assert.equal(nearest([midway.person],midway.person),undefined)
-  const [x,y]=blockPoint(15.7,91-direction*5.2)
+  const [x,y]=blockPoint(15.7,startSouth-direction*5.2)
   assert.ok(Math.hypot(midway.person.x-x,midway.person.y-y)<.001)
   t+=3000
   const retry=load()
-  const [sx,sy]=blockPoint(15.7,91-direction*12)
+  const [sx,sy]=blockPoint(15.7,startSouth-direction*12)
   assert.ok(Math.hypot(retry.person.x-sx,retry.person.y-sy)<.001)
   assert.equal(retry.person.pace,0)
   assert.equal(nearest([retry.person],retry.person),retry.person)
@@ -68,7 +68,7 @@ test('Аня подходит к выбранной кофейне и остаё
   const store=storage(),load=()=>touristStory(store,()=>t)
   const story=load()
   story.visit(id)
-  story.direct(id,Math.sign(cafe.path[0][1]-91))
+  story.direct(id,Math.sign(cafe.path[0][1]-startSouth))
   t+=300000
   story.change('met')
   story.change('sound')
@@ -130,7 +130,7 @@ test('Турист может снова ошибиться и выбрать д
  assert.equal(load().direct('cup',1),false)
  time+=5000
  const retry=load()
- const [x,y]=blockPoint(15.7,115)
+ const [x,y]=blockPoint(15.7,startSouth+24)
  assert.ok(Math.hypot(retry.person.x-x,retry.person.y-y)<.001)
  assert.ok(retry.direct('zernovaya',1))
  time+=90000
@@ -145,4 +145,14 @@ test('Старое сохранение после ошибки оставляе
  const [x,y]=blockPoint(15.7,91)
  assert.ok(Math.hypot(story.person.x-x,story.person.y-y)<.001)
  assert.ok(story.direct('cup',-1))
+})
+
+test('Цветочный отдел и «Кофе Культ» считаются одной кофейней в старых сохранениях',()=>{
+ const saved=storage()
+ saved.setItem(null,JSON.stringify({stage:'met',departed:0,destination:'flowers',visited:['flowers','cult']}))
+ const story=touristStory(saved)
+ assert.equal(story.cafe,cafes.cult)
+ assert.deepEqual([...story.visited],['cult'])
+ assert.equal(Object.hasOwn(cafes,'flowers'),false)
+ assert.equal(coffeePoints.some(point=>point.id==='flowers'),false)
 })

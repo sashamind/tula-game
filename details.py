@@ -1,3 +1,66 @@
+# Left three bays of Lenina 16, looking from the avenue.
+def gingerbread_front(P,xyz,panel,s,bay):
+ ivory='fff2d6';wood='543029';gold='f6c477';ink='252732'
+ def label(text,x,z,w,h,o,color):
+  curve=bpy.data.curves.new(text,'FONT')
+  curve.font=bpy.data.fonts.load('/System/Library/Fonts/Supplemental/Georgia Bold.ttf',check_existing=True)
+  curve.body=text;curve.align_x='CENTER';curve.align_y='CENTER';curve.extrude=.018
+  ob=bpy.data.objects.new(text,curve);S.collection.objects.link(ob)
+  ob.location=xyz(x,o,z);ob.rotation_euler=(pi/2,0,r+pi)
+  bpy.context.view_layer.update()
+  ob.scale=(w/ob.dimensions.x,h/ob.dimensions.y,1)
+  curve.materials.append(M[color]);bpy.context.view_layer.objects.active=ob
+  ob.select_set(True);bpy.ops.object.convert(target='MESH');ob.select_set(False)
+ P(s,.06,.65,3*bay,.11,7.36,'b3c5d2')
+ P(s,.11,.08,3*bay,.13,.57,'b8aa96')
+ P(s,.2,3.94,3*bay,.41,.09,ivory)
+ for j in [-1,0,1]:
+  x=s+j*bay
+  for z,h in [(4.91,2.24)]+([(.8,2.02)] if j else []):
+   P(x,.17,z-.07,1.42,.16,h+.16,ivory)
+   P(x,.26,z,1.21,.06,h,'354759' if z>4 else '614335')
+   if z<4:
+    for row in range(3):
+     for k in range(4):
+      P(x+(k-1.5)*.29,.31,z+row*.48,.21,.05,.22+.08*((row+k)%2),[gold,'b86b3d',cream][(row+k)%3])
+   P(x,.34,z,.073,.06,h,ivory)
+   for k in range(1,4):P(x,.34,z+k*h/4,1.23,.06,.085 if k==3 else .039,ivory)
+   P(x,.26,z-.14,1.72,.44,.12,ivory)
+ for k in [-1,1]:P(s+k*.78,.21,6.82,.12,.19,.73,ivory)
+ for o,w,h,c in [(.33,1.11,.57,ivory),(.35,.8,.39,'877d70')]:
+  panel([(s-w,7.47),(s+w,7.47),(s,7.47+h)],o,c)
+ P(s,.29,7.39,2.25,.28,.1,ivory)
+ # Glazed mahogany doors and stone stoop.
+ P(s,.23,.27,1.87,.26,2.61,wood)
+ for k in [-1,1]:
+  x=s+k*.42
+  P(x,.38,.42,.7,.07,.63,'794634')
+  P(x,.43,.48,.58,.04,.5,'422828')
+  P(x,.38,1.16,.68,.07,1.56,'283036')
+  P(x,.43,1.16,.05,.05,1.56,wood)
+  for z in [1.71,2.22]:P(x,.43,z,.68,.05,.05,wood)
+  P(s+k*.104,.49,1.34,.05,.09,.28,gold)
+ for j in range(2):P(s,.62-j*.16,.13+j*.095,2.24,1.17-j*.32,.095,'c9bcaa')
+ P(s,.73,2.93,2.51,1.42,.09,ink)
+ for k in range(15):
+  x=s+(k-7)*.164;h=.13+(k*7%5)*.06
+  P(x,1.41,2.93-h,.016,.018,h,iron)
+  P(x,1.41,2.89-h,.047,.048,.068,'ffdb8d')
+ # Recessed fascia, gilt lettering and rosette.
+ P(s,.14,3.15,7.55,.09,.72,'efe3cc')
+ for radius,o,c in [(.36,.22,gold),(.25,.24,wood),(.14,.26,gold)]:
+  panel([(s+radius*cos(k*pi/16),3.51+radius*sin(k*pi/16)) for k in range(32)],o,c)
+ for k in range(12):P(s+.29*cos(k*pi/6),.25,3.48+.29*sin(k*pi/6),.053,.04,.06,wood)
+ P(s+3.96,.57,3.6,.57,.11,.31,ink)
+ P(s+3.96,.57,3.1,.94,.11,.38,ink)
+ P(s+4.54,.56,.47,.12,.14,7.49,'818991')
+ flush('Ленина 16 • Сувенирная лавка')
+ for text,x,w in [('ПРЯНИКИ',s+1.93,2.94),('СУВЕНИРЫ',s-2.02,3.11)]:
+  label(text,x-.028,3.47,w,.4,.22,wood)
+  label(text,x,3.51,w,.4,.27,gold)
+ label('16',s+3.96,3.75,.28,.2,.66,ivory)
+ label('ЛЕНИНА',s+3.96,3.29,.8,.17,.66,ivory)
+
 # Geometry in facade coordinates. s along the wall, o outwards.
 def facade():
  museum=i=='95936846' and L>25
@@ -74,8 +137,11 @@ def facade():
   width=3*L/(9 if museum else 7)
   P(mid,.014,4.15,width,.08,4.15,col)
   for z,d in [(4,.48),(H-.2,.78),(H+.11,.58)]:P(mid,.12,z,L,d,.23,white)
+  avenue=museum and (a,b)==(p[-2],p[-1])
+  if avenue:gingerbread_front(P,xyz,panel,mid+L/3,L/9)
   for j in range(-4 if museum else -3,5 if museum else 4):
    s=mid+j*(L/(9 if museum else 7))
+   if avenue and j>=2:continue
    central=abs(j)<=1
    window(s,4.77,1.36,2.17,.54 if central else 0)
    if not central:

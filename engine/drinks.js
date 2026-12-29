@@ -15,8 +15,8 @@ export const drinks={
 export const menus={
  cup:['flat','espresso','cap'],zernovaya:['filter','espresso','flat'],
  volna:['wave','filter','cap'],surf:['tonic','raf','flat'],
- pims:['matcha','lime','tea'],natura:['matcha','cap','filter'],
- cult:['espresso','cap','cocoa'],flowers:['raf','tea','cap'],
+ grp:['espresso','filter','cap'],natura:['matcha','cap','filter'],
+ cult:['espresso','cap','cocoa'],
  filippovsky:['cocoa','flat','tea'],saldens:['lime','tonic','tea']
 }
 const labels={speed:'скорость',endurance:'длительность бега',recovery:'восстановление',jump:'высота прыжка'}

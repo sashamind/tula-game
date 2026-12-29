@@ -92,7 +92,7 @@ export function portals(state,build,coffee){
  // The customer stands across the counter from the barista.
  points.push({...coffee,title:'Бариста «Волны»',
   x:barista.x+2.55,y:barista.y,radius:1.35,elevation:0,indoor:true})
- points.push({...laptopGuest,title:'Поздороваться',radius:2.05,elevation:0,indoor:true,
+ points.push({...laptopGuest,id:'editor',title:'Поздороваться',radius:2.05,elevation:0,indoor:true,
   chats:[
    ['Привет!','Привет.','Чем занимаешься?','Надо кое-что написать. Извини, мне бы сейчас поработать.','Ладно, не отвлекаю.'],
    ['Это опять я.','Ага, привет ещё раз.','Как пишется?','Пока больше стираю.','Бывает. Удачи!'],

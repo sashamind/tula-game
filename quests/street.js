@@ -1,14 +1,11 @@
+import {goal} from '../engine/analytics.js'
+import {murals as art,muralCard} from '../ui/murals.js'
 import {outside} from '../engine/oktavaInterior.js'
 import {blockPoint,ground} from '../world/navigation.js'
 import {showMural} from '../world/locations.js'
 
 export const streetKey='gorod-t.street.v1'
-const art=[
- ['Восхождение','На торце над верандой найди маленького скалолаза. Посмотри, как меняется масштаб фигуры рядом с огромными ладонями.'],
- ['Жёлтые линии','На стене у переулка линии огибают три решётки. Попробуй проследить одну от земли до самой крыши.'],
- ['Геометрия','На дальнем торце завода белая лента проходит через цветные плоскости. Вверху — маленький красный круг.']
-]
-const hours={cup:[8,23],zernovaya:[8,21],volna:[9,21],surf:[8,22],pims:[10,22],saldens:[11,24],filippovsky:[9,23],flowers:[8,21],cult:[8,22],natura:[9,23]}
+const hours={cup:[8,23],zernovaya:[8,21],volna:[9,21],surf:[8,22],grp:[8,22],saldens:[11,24],filippovsky:[9,23],cult:[8,22],natura:[9,23]}
 export function closedHours(id,hour){
  const range=hours[id]
  if(range&&(hour<range[0]||hour>=range[1]))return range.map(n=>String(n).padStart(2,'0')+':00').join('–')
@@ -36,6 +33,7 @@ export function streetProgress(storage){
   let result
   if(id==='lane'&&!data.painting){
    data.painting=true
+   goal('painting_found')
    data.items.push('Картина в потёртой раме')
    result='За баком стоит картина. На обороте карандашом выведены две буквы — «А. К.». Ты забираешь её с собой.'
   }else{
@@ -49,7 +47,36 @@ export function streetProgress(storage){
  return {data,discover,search,get temporary(){return temporary}}
 }
 
-export function streetScenes(T,scene){
+export function parkConversation(found){
+ return ['park-walk',['Добрый вечер!','Привет! Как прогулка?'],
+  ['Часто здесь гуляете?',['Да, я тут рядом живу. Иногда после работы делаю круг по скверу.','Частенько. Люблю, когда здесь фонари зажигаются.']],
+  ['А куда ещё можно прогуляться?',['Я иногда до «Октавы» дохожу. Мне там нравится разглядывать рисунки на стенах.','Можно заглянуть во двор «Октавы». Я там каждый раз что-нибудь новое замечаю.'],
+   found
+    ? ['Я там скалолаза заметил. А вам что нравится?',['Мне тоже он нравится! А ещё жёлтые линии у переулка.','Я люблю тот рисунок с белой лентой на торце.']]
+    : ['А что там посмотреть?',['Посмотрите на ладони над верандой. По ним крошечный скалолаз карабкается.','Над верандой есть рисунок с огромными руками. Попробуйте найти на нём человечка.']]]]
+}
+
+export function streetDialogue([topic,openers,...choices],add,next,available){
+ const ready=choices.some((_,i)=>available(topic+i))
+ const bubble=add('p',ready?next(topic,openers):next(topic+'-bye',['Ну, всего доброго!','Ладно, не буду задерживать.']))
+ bubble.className='speech'
+ choices.forEach(([label,answers,followUp],i)=>{
+  const key=topic+i
+  if(!available(key))return
+  const button=add('button',label)
+  button.onclick=()=>{
+   bubble.textContent=next(key,answers,true)
+   if(!followUp){button.hidden=true;return}
+   button.textContent=followUp[0]
+   button.onclick=()=>{
+    bubble.textContent=next(key+'-more',followUp[1],true)
+    button.hidden=true
+   }
+  }
+ })
+}
+
+export function streetScenes(T,scene,photos){
  const progress=streetProgress()
  const bag=document.querySelector('#finds')
  function refresh(){
@@ -72,20 +99,23 @@ export function streetScenes(T,scene){
    for(const i of found){
     const details=row('details','')
     const summary=document.createElement('summary')
-    summary.textContent=art[i][0]
-    details.append(summary,art[i][1])
+    summary.textContent=art[i].title
+    const card=document.createElement('section')
+    muralCard(card,art[i],photos[i])
+    details.append(summary,card)
    }
   }
   if(progress.temporary)row('small','Сохранено только в этой вкладке')
  }
  refresh()
- const points=art.map(([title,text],i)=>{
+ const points=art.map(({title},i)=>{
   const pos={}
   showMural(pos,i)
   return {x:pos.x,y:pos.y,elevation:ground(pos.x,pos.y),radius:5,title:'Мурал · '+title,inspect(add,next,available,sound){
    const fresh=progress.discover(i)
+   if(fresh)goal('mural_'+(i+1))
    sound?.(fresh?'find':'menu')
-   add('p',text)
+   muralCard(add('section',''),art[i],photos[i])
    add('p',(fresh?'Добавлено в коллекцию':'Уже в коллекции')+' · '+progress.data.art.length+' / '+art.length)
    refresh()
   }}
@@ -94,44 +124,30 @@ export function streetScenes(T,scene){
  function guest(w,s,title,coat,start,end,lines){
   const [x,y]=blockPoint(w,s)
   const p={x,y,title,local:start===18?'evening':'passerby',elevation:0,radius:2.6,coat,legs:0x263645,skin:0xe9b58e,hat:0x512e24,scarf:0xf9d380,height:.93,phase:0,pace:0,heading:1.9,long:true,
-   step(){},start,end,inspect(add,next=(_,list)=>list[0],available=()=>true){
-    const [topic,openers,...choices]=lines()
-    const ready=choices.some((_,i)=>available(topic+i))
-    const bubble=add('p',ready?next(topic,openers):next(topic+'-bye',['Ну, всего доброго!','Ладно, не буду задерживать.']))
-    bubble.className='speech'
-    choices.forEach(([label,answers],i)=>{
-     if(!available(topic+i))return
-     const button=add('button',label)
-     button.onclick=()=>{
-      bubble.textContent=next(topic+i,answers,true)
-      button.hidden=true
-     }
-    })
+   step(){},start,end,inspect(add,next=(_,list)=>list[0],available=()=>true,hour){
+    streetDialogue(lines(hour),add,next,available)
    }}
   guests.push(p)
   points.push(p)
+  return p
  }
- guest(15.7,97,'Прохожий у остановки',0x776747,6,23,()=>progress.data.painting?
-  ['found',['О, вы всё-таки забрали картину!','Можно ещё разок взглянуть? Уж больно знакомый двор.'],
+ const man=guest(17.02,20.72,'Мужчина у стены',0x70644d,0,24,hour=>hour>=6&&hour<23?dayStory():nightStory())
+ Object.assign(man,{local:'wall',seated:true,heading:1.04,hat:0x414849,scarf:0x843f33,long:false})
+ const dayStory=()=>progress.data.painting?
+  ['found',['А, у вас та самая картина из Центрального переулка!','Можно ещё разок взглянуть? Уж больно знакомый двор.'],
    ['Узнаёте место?',['Я сперва думал, наш двор. Но у нас арки нет.','Даже не знаю. Такие окна у нас через дом.']],
    ['А вы не видели, кто её оставил?',['Нет, она уже стояла, когда я пришёл.','Спросите у тех, кто тут ночью гуляет.']]]:
-  ['frame',['Извините, это не вы там картину у бака оставили?','Вы картину-то нашли? Я всё думаю, вдруг её просто забыли.'],
+  ['frame',['Слушайте, я тут вспомнил… В Центральном переулке за зелёным баком картина стоит. В раме, целая.','Вы картину-то нашли? Я всё думаю, вдруг её просто забыли.'],
    ['А где именно?',['В Центральном переулке. Там зелёный бак, за ним рама торчит.','В Центральном, за зелёным баком. Со стороны улицы почти не видно.']],
-   ['А что на ней?',['Город какой-то. Я издалека вообще решил, что зеркало.','Дома, окна… Я ещё подумал, кто ж такое выбрасывает?']]])
- guest(15.8,103,'Девушка на прогулке',0xb64c66,18,23,()=>progress.data.art.includes(0)?
-  ['climber',['Тоже разглядываешь скалолаза на «Октаве»?','А я вот всё думаю, как они его там рисовали.'],
-   ['Он совсем крошечный!',['Вот! На фото я его вообще потеряла.','И ведь сразу видно, как ему тяжело лезть.']],
-   ['А другие рисунки видела?',['Да, мне ещё нравятся жёлтые линии у переулка.','Посмотри на дальнем торце завода.']]]:
-  ['mural',['Слушай, ты на «Октаве» человечка на стене видел?','Ну что, нашёл скалолаза?'],
-   ['А куда смотреть?',['Над верандой, между огромными ладонями.','Отойди подальше от веранды и посмотри вверх.']],
-   ['Я там только руки заметил.',['Я тоже! Пока мне пальцем не показали.','А ты посмотри, кто по ним карабкается.']]])
- guest(15.7,97,'Ночной прохожий',0x385c92,23,6,()=>progress.data.painting?
-  ['nightFound',['Ого, так это вы картину забрали?','Вы поаккуратнее с рамой, там гвоздик торчит.'],
+   ['А что на ней?',['Город какой-то. Я издалека вообще решил, что зеркало.','Дома, окна… Я ещё подумал, кто ж такое выбрасывает?']]]
+ guest(69,144.9,'Девушка на прогулке',0xb64c66,18,23,()=>parkConversation(progress.data.art.includes(0)))
+ const nightStory=()=>progress.data.painting?
+  ['nightFound',['Ого, так это вы картину из переулка забрали?','Вы поаккуратнее с рамой, там гвоздик торчит.'],
    ['Вы видели, кто её принёс?',['Я только слышал, как рама об асфальт стукнула.','Нет, я к тому времени уже за угол свернул.']],
    ['Как вам вообще картина?',['Я бы повесил. У меня как раз пятно на обоях.','А рама-то какая! Сейчас такие поищи ещё.']]]:
-  ['night',['Слушайте, я сейчас чуть с картиной не поздоровался.','Вон там за углом опять как будто окно светится.'],
+  ['night',['А я ведь сегодня в Центральном переулке чуть с картиной не поздоровался. Она там за зелёным баком стоит.','В Центральном переулке за баком всё ещё стоит та картина. Вроде и ночь, а окно на ней светится.'],
    ['Это где?',['В Центральном переулке, за зелёным баком.','В Центральном. Загляните за бак, там рама.']],
-   ['С картиной?',['Ну да. Думал, в окне кто-то стоит. А окно нарисовано.','Я без очков ночью и с манекеном как-то разговорился.']]])
+   ['С картиной?',['Ну да. Думал, в окне кто-то стоит. А окно нарисовано.','Я без очков ночью и с манекеном как-то разговорился.']]]
  const box=new T.BoxGeometry()
  function bin(id,{x,y},angle){
   const group=new T.Group()

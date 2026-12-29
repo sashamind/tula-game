@@ -79,7 +79,9 @@ export function createPedestrians(T,scene,guests=[],preview){
  const randomCount=people.length
  people.push(radioRider(preview==='#radio'))
  people.push(...guests)
- return renderPeople(T,scene,people,randomCount)
+ const update=renderPeople(T,scene,people,randomCount)
+ update.bystanders=people.slice(routes.length,routes.length+stops.length)
+ return update
 }
 
 export function renderPeople(T,scene,people,randomCount,indoors=false){
@@ -93,7 +95,7 @@ export function renderPeople(T,scene,people,randomCount,indoors=false){
  const bikes=people.filter(p=>p.bike).length
  const couriers=people.filter(p=>p.delivery).length
  const rim=bikes?new T.InstancedMesh(new T.TorusGeometry(.38,.04,5,20).rotateY(Math.PI/2),cloth,2*bikes):null
- const round=new T.InstancedMesh(new T.SphereGeometry(.5,8,6),cloth,people.length*14)
+ const round=new T.InstancedMesh(new T.SphereGeometry(.5,8,6),cloth,people.length*14+people.filter(p=>p.local==='wall').length)
  const box=new T.InstancedMesh(new T.BoxGeometry(),cloth,people.length*6+50*bikes+5*couriers+(people.some(p=>p.editor)?5:0))
  const shadow=new T.InstancedMesh(new T.CircleGeometry(.47,12).rotateX(-Math.PI/2),
   new T.MeshBasicMaterial({color:0x101524,transparent:true,opacity:.23,depthWrite:false}),people.length)
@@ -131,7 +133,11 @@ export function renderPeople(T,scene,people,randomCount,indoors=false){
   for(const p of people){
    p.step(dt,player)
    root.position.set(p.x,p.hidden?-1000:(indoors ? .02 : .17)+(p.elevation||0),-p.y)
-   root.rotation.y=p.heading
+   const lean=Math.sin(Math.PI*(p.dodge||0)/.43)*.45
+   root.rotation.z=lean
+   root.rotation.y=p.heading+(p.shake||0)*.55*Math.sin((p.shake||0)*36)
+   root.position.x-=Math.cos(p.heading)*lean*.52
+   root.position.z+=Math.sin(p.heading)*lean*.52
    root.scale.setScalar(p.height)
    root.updateMatrix()
    put(shadow,0,0,.005,0,1,1,.78)
@@ -144,6 +150,14 @@ export function renderPeople(T,scene,people,randomCount,indoors=false){
    put(round,p.skin,0,1.94+bob,.045,.58,.64,.59)
    put(round,p.hat,0,2.1+bob,-.035,.64,.47,.65)
    put(round,p.hat,0,2.04+bob,-.02,.68,.19,.68)
+   if(p.local==='wall'){
+    // A low wooden crate, greying beard and a tin cup on the pavement.
+    put(box,0x76513a,0,.225,-.05,.86,.45,.69)
+    put(box,0x997254,0,.41,-.05,.89,.075,.72)
+    put(round,0x998e7c,0,1.31,.24,.5,.36,.32)
+    put(box,0xabb7b5,.53,.105,.68,.22,.21,.22)
+    put(box,0x35312e,.53,.214,.68,.17,.012,.17)
+   }
    if(p.editor){
     put(box,0x222531,0,1.94+bob,.337,.44,.032,.03)
     for(const side of [-1,1])put(box,0x273342,side*.14,1.93+bob,.322,.205,.135,.048)
@@ -156,7 +170,11 @@ export function renderPeople(T,scene,people,randomCount,indoors=false){
    if(p.bag)put(box,p.scarf,0,1.25+bob,-.33,.55,.64,.25)
    for(const side of [-1,1]){
     const f=side*swing, lift=Math.max(0,side*Math.cos(p.phase))*p.pace*.14
-    if(p.editor){
+    if(p.toss>0&&side===1){
+     const angle=2.45*Math.sin(Math.PI*p.toss/.42)
+     put(round,p.coat,.403,1.58-.36*Math.cos(angle),.36*Math.sin(angle),.275,.8,.31,-angle)
+     put(round,p.skin,.417,1.58-.74*Math.cos(angle),.74*Math.sin(angle),.19,.21,.21)
+    }else if(p.editor){
      put(round,p.coat,side*.36,.91,.11,.26,.54,.27,-.55)
      put(box,p.coat,side*.3,.94,.37,.19,.18,.45)
      put(round,p.skin,side*.26,1,.62,.18,.13,.2)

@@ -91,11 +91,12 @@ export function outfit(T,hero){
   })
   return {s,arm,thigh,shin,shoe}
  })
- return {parts,animate({moving,running,tick}){
+ return {parts,animate({moving,running,tick,scoop=0,toss=0,shake=0}){
   const stride=moving?Math.cos(tick):0
-  const hips=1.01-stride*stride*(running?.16:.085)
+  const hips=1.01-.39*scoop-stride*stride*(running?.16:.085)
   body.rotation.x=moving?(running?.16:.054):0
-  body.rotation.y=stride*.105
+  body.rotation.x+=scoop*.9
+  body.rotation.y=stride*.105+shake*.45*Math.sin(shake*32)
   body.position.y=hips+.01
   for(const {s,arm,thigh,shin,shoe} of limbs){
    // Each half-cycle starts at heel strike. Only the returning leg lifts.
@@ -108,7 +109,8 @@ export function outfit(T,hero){
    thigh.rotation.x=-Math.atan2(forward,drop)-bend/2
    shin.rotation.x=bend
    shoe.rotation.x=-thigh.rotation.x-bend+swing*swing*(running?.64:.35)
-   arm.rotation.x=s*stride*(running?.87:.43)-(moving&&running?.31:0)
+   if(s===1&&toss>0)arm.rotation.x=-2.4*Math.sin(Math.PI*toss/.42)
+   else arm.rotation.x=-scoop*.88+s*stride*(running?.87:.43)-(moving&&running?.31:0)
   }
  }}
 }

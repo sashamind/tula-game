@@ -1,3 +1,4 @@
+import {goal} from '../engine/analytics.js'
 import {blockPoint,east,north,ground} from '../world/navigation.js'
 
 const key='gorod-t.tourist.v1'
@@ -12,9 +13,8 @@ export const cafes={
  natura:{name:'Натура',door:[96.5,17],path:soviet(94)},
  filippovsky:{name:'Филипповский',door:[154.5,17],path:soviet(152)},
  saldens:{name:'Салденс',door:[161,17],path:soviet(163)},
- flowers:{name:'Кофе и цветы',door:[187.5,17],path:soviet(185)},
  cult:{name:'Кофе Культ',door:[194,17],path:soviet(196)},
- pims:{name:'PIMS',door:[175,108],path:[...stairs,[174,111]],hint:'Во дворе Нуар Дома, наверху у ступеней.'},
+ grp:{name:'GRP',door:[174.7,103.72],path:[...stairs,[174,106]],hint:'Во дворе Нуар Дома, наверху по ступеням и направо от PIMS.'},
  surf:{name:'Сёрф',door:[175,127],path:[...stairs,[174,124]],hint:'Во дворе Нуар Дома, по лестнице к вывеске SURF.'},
  volna:{name:'Волна',door:[156,281.6],path:[...yard,[115,115],[115,205],[116,205],[116,237],[121,237],[121,239],[151,239],[151,282],[154,282]],hint:'Во дворе «Октавы», слева под верандой.'}
 }
@@ -23,7 +23,7 @@ export const coffeePoints=Object.entries(cafes).filter(([,c])=>c.door).map(([id,
  return {id,x,y,elevation:ground(x,y),radius:2.8,offer:'coffee',title:c.name+' · кофе'}
 })
 
-const startSouth=91
+export const startSouth=99.4
 const onAvenue=value=>Number.isFinite(value)&&value>=27&&value<=240
 function route(origin,path){
  let last=blockPoint(15.7,origin),length=0
@@ -55,8 +55,13 @@ export function touristStory(storage,now=Date.now){
   storage??=window.localStorage
   const saved=JSON.parse(storage.getItem(key))
   if(saved&&stages.includes(saved.stage)&&Number.isFinite(saved.departed)){
-   if(Object.hasOwn(cafes,saved.destination))destination=saved.destination
-   if(Array.isArray(saved.visited))for(const id of saved.visited)if(Object.hasOwn(cafes,id))visited.add(id)
+   if(saved.destination==='flowers')destination='cult'
+   else if(saved.destination==='pims')destination='grp'
+   else if(Object.hasOwn(cafes,saved.destination))destination=saved.destination
+   if(Array.isArray(saved.visited))for(const previous of saved.visited){
+    const id=previous==='flowers'?'cult':previous
+    if(Object.hasOwn(cafes,id))visited.add(id)
+   }
    for(const [topic,count] of Object.entries(saved.turns||{})){
     if(Number.isSafeInteger(count)&&count>0)turns.set(topic,count)
    }
@@ -64,7 +69,8 @@ export function touristStory(storage,now=Date.now){
     if(Number.isFinite(time))lastAsked.set(topic,Math.min(time,now()))
    }
    stage=saved.stage
-   if(onAvenue(saved.origin))origin=saved.origin
+   if(stage!=='ask'&&onAvenue(saved.origin))origin=saved.origin
+   else if(stage==='retry')origin=91
    if(stage==='retry'&&onAvenue(saved.stop)&&saved.stop!==origin)stop=saved.stop
    if(stages.indexOf(stage)>=3){
     meeting=Number.isFinite(saved.meeting)?Math.min(now(),saved.meeting):now()-65000
@@ -85,6 +91,8 @@ export function touristStory(storage,now=Date.now){
  let trip=itinerary()
  function change(next){
   if(next==='met'&&meeting===null)meeting=now()
+  if(stage==='ask'&&(next==='walking'||next==='retry'))goal('tourist_start')
+  if(next==='done'&&stage!=='done')goal('tourist_done')
   stage=next
   if(next==='walking'||next==='retry')departed=now()
   save()
@@ -179,8 +187,8 @@ export function touristStory(storage,now=Date.now){
  function ilyaNote(){
   if(stage==='ask')return ''
   if(stage==='retry'){
-   if(stop===null)return 'Турист в оранжевой шапке у остановки «Проспект Ленина» сверяется с картой.'
-   if(stop===startSouth)return 'Турист в оранжевой шапке вернулся к остановке «Проспект Ленина».'
+   if(stop===null)return 'Турист в оранжевой шапке рядом с лавкой сверяется с картой.'
+   if(stop===startSouth)return 'Турист в оранжевой шапке вернулся к сувенирной лавке.'
    const side=stop<startSouth?'в сторону Советской':'в сторону Учётного переулка'
    return 'Турист в оранжевой шапке ушёл по проспекту '+side+'. Кажется, я указал ему неверную дорогу.'
   }

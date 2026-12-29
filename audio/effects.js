@@ -30,6 +30,10 @@ export function effects(ctx,out){
   tone(hz*2.03,hz*2.03,.012,.16,delay)
  }
  return {
+  snowThrow(){rustle(1100,420,.065,.17)},
+  snowHit(){rustle(2100,390,.15,.14);tone(175,76,.045,.09)},
+  ping(){tone(970,620,.095,.075);rustle(3400,1700,.07,.032)},
+  bounce(){tone(630,430,.064,.06);rustle(2300,1450,.04,.027)},
   carDoor(){rustle(2100,450,.17,.1);tone(132,49,.15,.23,.055);rustle(530,115,.32,.24,.05)},
   carStart(){
    this.carDoor()

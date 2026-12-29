@@ -50,7 +50,7 @@ function nightLights(T,city){
  city.traverse(o=>{
   if(!o.isMesh)return
   const name=o.material.name
-  if(lit.includes(name))lights.add(o.material)
+  if(name==='faf7e9'||lit.includes(name))lights.add(o.material)
   const park=name==='ffedce'&&o.parent.userData.name?.includes('Мятный')
   if(name!=='ffd689'&&!park)return
   if(name==='ffd689'&&!bulb)bulb=isolateLamp(T,o)
@@ -78,7 +78,7 @@ function nightLights(T,city){
   if(bulb&&nearLamp(x/n,z/n))spot=m.material=pool.clone()
   city.add(m)
  }
- for(const m of lights)m.emissive.setRGB(1,.48,.12)
+ for(const m of lights)m.emissive.setRGB(1,m.name==='faf7e9'?.93:.48,m.name==='faf7e9'?.82:.12)
  if(bulb)bulb.emissive.setRGB(1,.48,.12)
  return (level,seconds,refresh)=>{
   const intensity=level*lampBrightness(seconds)

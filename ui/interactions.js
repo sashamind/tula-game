@@ -1,3 +1,6 @@
+import {tennis} from './tableTennis.js'
+import {baristas} from '../quests/baristas.js'
+import {goal} from '../engine/analytics.js'
 import {closedHours} from '../quests/street.js'
 import {touristDialogue} from './tourist.js'
 import {backpack} from './backpack.js'
@@ -6,7 +9,7 @@ import {nearest} from '../engine/content.js'
 export function interactions(points,state,progress,story,vehicle){
  const prompt=document.querySelector('#prompt')
  const panel=document.querySelector('#interaction')
- const {shop,trades,press}=points.some(p=>p.offer||p.id==='press')?backpack(state,panel,add):{}
+ const {shop,trades,press,coin}=points.some(p=>p.offer||p.id==='press')?backpack(state,panel,add):{}
  const museumClosed={title:'Музей временно закрыт.'}
  let current,session
  const nextChat=new Map()
@@ -22,6 +25,7 @@ export function interactions(points,state,progress,story,vehicle){
  }
  const tourist=story&&touristDialogue(story,panel,add,state,trades)
  function baristaMenu(p){
+  const [greeting,...questions]=baristas[p.id]
   const close=add('button','Попрощаться')
   close.onclick=()=>panel.close()
   function screen(){
@@ -30,7 +34,7 @@ export function interactions(points,state,progress,story,vehicle){
   }
   function menu(){
    screen()
-   add('p','Привет! Что-нибудь приготовить?').className='speech'
+   add('p',greeting).className='speech'
    add('button','Заказать что-нибудь').onclick=()=>{
     screen()
     const hours=closedHours(p.id,state.hour)
@@ -45,11 +49,6 @@ export function interactions(points,state,progress,story,vehicle){
    add('button','Поговорить').onclick=()=>{
     state.sound?.('talk')
     screen()
-    const questions=[
-     ['Как дела?', 'Хорошо! Сегодня впервые получилось нарисовать лебедя на капучино. Обычно выходит утка.'],
-     ['Как смена?', 'Сейчас тихо. А час назад тут очередь до самого коридора стояла.'],
-     ['А ты сам что пьёшь?', 'Воду. Только никому не говори.']
-    ]
     for(const [question,answer] of questions){
      add('button',question).onclick=()=>{
       screen()
@@ -70,17 +69,20 @@ export function interactions(points,state,progress,story,vehicle){
   if(!p||panel.open)return
   if(p.travel){p.travel();return}
   state.keys={}
-  if(p.chats||p.local||p===story?.person||p===story?.friend||p.npc)state.sound?.('talk')
+  if(p.tennis||p.smallTalk||p.chats||p.local||p===story?.person||p===story?.friend||p.npc)state.sound?.('talk')
   else if(p.offer||p.id==='press')state.sound?.('shop')
   else if(!p.inspect)state.sound?.('menu')
   session=new AbortController()
   const {signal}=session
   panel.replaceChildren()
+  if(p.tennis){tennis(panel,add,signal,state.sound);panel.showModal();return}
+  if(p.smallTalk){p.smallTalk(panel,add);panel.showModal();return}
   if(p.id==='press'){press();panel.showModal();return}
   if(p===story?.friend){tourist.anna();panel.showModal();return}
-  if(p===story?.person){tourist.talk();panel.showModal();return}
-  if(p.id==='volna'&&p.indoor&&p.offer){baristaMenu(p);panel.showModal();return}
+  if(p===story?.person){goal('tourist_talk');tourist.talk();panel.showModal();return}
+  if(p.indoor&&p.offer==='coffee'&&baristas[p.id]){baristaMenu(p);panel.showModal();return}
   if(p.chats){
+   if(p.id==='editor')goal('editor_talk')
    const index=nextChat.get(p)??0
    const lines=p.chats[index]
    add('h2','Посетитель с ноутбуком')
@@ -101,6 +103,11 @@ export function interactions(points,state,progress,story,vehicle){
    return
   }
   add('h2',p.npc?.name||p.title)
+  if(p.local==='wall'){
+   coin(()=>p.inspect(add,story?.nextLine,story?.available,state.hour))
+   panel.showModal()
+   return
+  }
   for(const line of p.dialogue?.lines||[])add('p',line).className='speech'
   const close=add('button','Закрыть')
   close.onclick=()=>panel.close()
@@ -123,12 +130,14 @@ export function interactions(points,state,progress,story,vehicle){
   }
   const start=add('button',p.game?'Играть':'Продолжить')
   start.onclick=async()=>{
+   if(p.quest)goal('quest_start')
    start.hidden=true
    const host=add('section','')
    try{
     const result=p.game?await p.game.run({host,signal,point:p,previous:progress.get(p.id)}):{completed:true}
     if(signal.aborted||!panel.open)return
     if(!result?.completed){start.hidden=false;return}
+    if(p.quest)goal('quest_done')
     const saved=progress.complete(p,result.score)
     if(p.meme)add('p',p.meme.text)
     if(p.quest)add('p','Выполнено · '+p.quest.title)

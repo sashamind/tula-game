@@ -50,12 +50,14 @@ function curb(a,b){
  const south=(ox-a)*north+(oy-b)*east
  return blockPoint(Math.max(minWest,Math.min(maxWest,west)),Math.max(minSouth,south))
 }
+export const ecoPoint={s:76.15,d:37.5,width:6.06,depth:2.44}
 function blocked(a,b,x=a,y=b){
  if(!Number.isFinite(ground(a,b)))return true
  const [cx,cy]=curb(a,b)
  if(Math.hypot(cx-a,cy-b)>1e-6)return true
  if(Math.abs(ground(a,b)-ground(x,y))>.2)return true
  const [s,d]=oktavaLocal(a,b)
+ if(Math.abs(s-ecoPoint.s)<ecoPoint.depth/2+.3&&Math.abs(d-ecoPoint.d)<ecoPoint.width/2+.3)return true
  if(onVeranda(s,d)){
   if(d<-7.77&&(Math.abs(s-45)<2.57||Math.abs(s-62)<2.57))return true
   if(d>-1.55&&[37,45,53,70,75].some(mid=>Math.abs(mid-s)<1.9))return true

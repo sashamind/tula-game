@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {streetProgress,closedHours} from '../quests/street.js'
+import {streetProgress,closedHours,parkConversation,streetDialogue} from '../quests/street.js'
 import {cafes} from '../quests/tourist.js'
 
 test('У каждой кофейни есть часы работы',()=>{
@@ -23,4 +23,25 @@ test('Картина и муралы сохраняются, у каждого �
  assert.match(b.search('lane',102),/уже/)
  assert.doesNotMatch(b.search('lane',1800101),/уже|картина/)
  assert.equal(b.data.items.filter(i=>i.includes('Картина')).length,1)
+})
+
+test('Девушка в сквере рассказывает о мурале только после уточняющего вопроса',()=>{
+ for(const found of [false,true]){
+  const elements=[]
+  streetDialogue(parkConversation(found),(tag,textContent)=>{
+   const element={tag,textContent}
+   elements.push(element)
+   return element
+  },(_,lines)=>lines[0],()=>true)
+  const [speech,walk,route]=elements
+  assert.doesNotMatch(elements.map(e=>e.textContent).join(' '),/Октав|скалолаз|ладони/i)
+  walk.onclick()
+  assert.doesNotMatch(speech.textContent,/Октав|скалолаз/i)
+  route.onclick()
+  assert.match(speech.textContent,/Октав/)
+  assert.doesNotMatch(speech.textContent,/скалолаз/i)
+  route.onclick()
+  assert.match(speech.textContent,found?/жёлтые линии/:/скалолаз/)
+  assert.ok(route.hidden)
+ }
 })

@@ -59,30 +59,38 @@ export function snowfall(t,duration){
  return fade*fade*(3-2*fade)
 }
 
+export function winterSpell(random=Math.random){
+ const storm=random()<.08
+ return {storm,duration:storm?40+random()*30:35+random()*50,rest:60+random()*90}
+}
+
 export function createWeather(T,{scene,camera,renderer},city,trim,square){
  const paint=surfaces(T,city)
  const footprints=createFootprints(T,scene,city,winterGround)
- const preview=new URLSearchParams(location.search).get('season')
+ const params=new URLSearchParams(location.search)
+ const preview=params.get('season')
+ const demo=params.get('weather')==='blizzard'
  const count=matchMedia('(pointer:coarse)').matches?2100:5000
- const seeds=new Float32Array(count*3)
+ const seeds=new Float32Array(count*3*5)
  for(let i=0;i<seeds.length;i++)seeds[i]=Math.random()
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.BufferAttribute(seeds,3))
- const uniforms={centre:{value:new T.Vector2()},elapsed:{value:0},strength:{value:0},scale:{value:1}}
+ const uniforms={wind:{value:0},gust:{value:0},light:{value:1},centre:{value:new T.Vector2()},elapsed:{value:0},strength:{value:0},scale:{value:1}}
  const material=new T.ShaderMaterial({
   uniforms,transparent:true,depthWrite:false,
   vertexShader:`
    uniform vec2 centre;
-   uniform float elapsed,scale;
+   uniform float elapsed,scale,wind,gust;
    varying float opacity;
    void main(){
     float phase=position.x*37.;
     float h=fract(position.y-elapsed*(.035+.038*position.z));
     vec2 drift=vec2(.48,.16)*elapsed+vec2(sin(elapsed*.95+phase),cos(elapsed*.7+phase))*.54;
+    drift+=vec2(1.,-.44)*wind*(.74+.52*position.z)+gust*vec2(sin(phase+elapsed*2.),cos(phase+elapsed));
     vec2 p=mod(position.xz*96.+drift-centre+48.,96.)-48.;
     opacity=(1.-smoothstep(37.,48.,length(p)))*smoothstep(0.,.04,h)*(1.-smoothstep(.88,1.,h));
     gl_Position=projectionMatrix*viewMatrix*vec4(p.x+centre.x,h*31.+.15,p.y+centre.y,1.);
-    gl_PointSize=clamp(scale*(.055+.105*position.z),1.35+position.z,7.);
+    gl_PointSize=(1.+gust*.5)*clamp(scale*(.055+.105*position.z),1.35+position.z,7.);
    }`,
   fragmentShader:`
    uniform float strength;
@@ -96,7 +104,27 @@ export function createWeather(T,{scene,camera,renderer},city,trim,square){
  flakes.frustumCulled=false
  flakes.visible=false
  scene.add(flakes)
- let season,minute,t=3,duration=40+Math.random()*30,rest=60+Math.random()*90
+ // Translucent sheets of windblown snow, thinner around the player.
+ const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+  uniforms,transparent:true,depthTest:false,depthWrite:false,
+  vertexShader:`varying vec2 p;
+   void main(){p=position.xy;gl_Position=vec4(p,0.,1.);}`,
+  fragmentShader:`
+   varying vec2 p;
+   uniform float gust,elapsed,light;
+   void main(){
+    float band=p.y+.24*p.x;
+    float swirl=sin(9.*band+sin(4.*p.x-elapsed)-elapsed*1.6);
+    float haze=.16+.25*smoothstep(.08,1.3,length(p))+.07*swirl+.04*sin(25.*band+swirl-elapsed*3.);
+    gl_FragColor=vec4(vec3(.82,.89,.97)*light,haze*gust);
+   }`
+ }))
+ veil.frustumCulled=false
+ veil.renderOrder=1000
+ veil.visible=false
+ scene.add(veil)
+ let season,minute,t=demo?14:3,spell=winterSpell()
+ if(demo)spell.storm=true
  return (state,dt)=>{
   const now=Math.floor(Date.now()/60000)
   if(minute!==now){
@@ -106,17 +134,27 @@ export function createWeather(T,{scene,camera,renderer},city,trim,square){
   }
   state.winter=season==='winter'
   footprints(state,dt,state.winter)
-  flakes.visible=false
+  veil.visible=flakes.visible=false
   if(season!=='winter')return
   t+=dt
-  if(t>duration+rest){
-   t=0;duration=35+Math.random()*50;rest=60+Math.random()*90
+  if(t>spell.duration+spell.rest){
+   t=0;spell=winterSpell()
+   uniforms.wind.value=0
   }
-  if(state.map||t>=duration||state.w>=135)return
+  const {storm,duration}=spell
+  const fade=snowfall(t,duration)
+  const gust=storm?fade*(.85+.22*Math.sin(t*1.2)+.12*Math.sin(t*2.7)):0
+  uniforms.wind.value+=dt*gust*10
+  if(state.map||!fade||state.w>=135)return
+  const zoom=Math.min(1,(135-state.w)/70)
+  geometry.setDrawRange(0,count*(storm?5:1))
+  veil.visible=storm
+  uniforms.light.value=state.hour<8||state.hour>=17?.62:1
+  uniforms.gust.value=gust*zoom
   flakes.visible=true
   uniforms.elapsed.value=t
   uniforms.centre.value.set(state.x,-state.y)
   uniforms.scale.value=renderer.domElement.width/(camera.right-camera.left)
-  uniforms.strength.value=snowfall(t,duration)*.86*Math.min(1,(135-state.w)/70)
+  uniforms.strength.value=fade*.86*zoom
  }
 }

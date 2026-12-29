@@ -1,3 +1,4 @@
+import {fittings} from './fittings.js'
 import {visitors} from '../characters/oktavaVisitors.js'
 import {streetView} from './oktavaStreet.js'
 import {cafeHall,cafeYard,corridorAxis,floorPlan,doors,outside,roomName} from './oktavaInterior.js'
@@ -29,34 +30,8 @@ export function buildHall(T,city){
  scene.add(new T.HemisphereLight(0xfff9f0,0xb3c2d2,.86))
  const sun=new T.DirectionalLight(0xffefd7,.67)
  sun.position.set(-5,9,4);scene.add(sun)
- // Each potential obstruction is batched as a whole, including its details.
- const sections=[]
- function section(bounds){
-  const group=new T.Group()
-  scene.add(group)
-  const part={group,bounds,batches:[[],[],[]],opacity:1}
-  sections.push(part)
-  return part
- }
- const fixed=section(null)
+ const {box,light,round,sign,section,fixed,finish,use}=fittings(T,scene)
  let current=fixed
- function box(x,y,z,w,d,h,c,kind=0,rot=0){
-  current.batches[kind].push([x,z+h/2,-y,w,h,d,c,rot])
- }
- const light=(x,y,z,w,d,h,c=0xffedc4)=>box(x,y,z,w,d,h,c,1)
- const round=(x,y,z,w,h,c)=>box(x,y,z,w,w,h,c,2)
- function sign(text,x,y,z,w,h,bg=ink,angle=0,fg=white){
-  const canvas=document.createElement('canvas')
-  canvas.width=1024;canvas.height=Math.round(1024*h/w)
-  const ctx=canvas.getContext('2d')
-  ctx.fillStyle='#'+bg.toString(16).padStart(6,'0');ctx.fillRect(0,0,1024,canvas.height)
-  ctx.fillStyle='#'+fg.toString(16).padStart(6,'0')
-  ctx.font='bold '+Math.round(canvas.height*.56)+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle'
-  ctx.fillText(text,512,canvas.height*.53,925)
-  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding
-  const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}))
-  mesh.position.set(x,z,-y);mesh.rotation.y=angle;current.group.add(mesh)
- }
  // Concrete slabs, aggregate joints and painted wayfinding.
  box(42.8,13,-.34,85.6,26,.32,steel)
  for(let i=0;i<43;i++)for(let j=0;j<13;j++)
@@ -66,14 +41,14 @@ export function buildHall(T,city){
  for(const x of [36,38.4,74.5,76.65])box(x,6,.006,.11,11.8,.012,white)
  for(let y=1;y<11;y+=1.3)box(37.2,y,.004,2.4,.09,.012,white)
  for(const x of [.1,85.5]){
-  current=section([x,13,.2,26,0,5])
+  current=use(section([x,13,.2,26,0,5]))
   box(x,13,0,.2,26,5,ink)
  }
- current=fixed
+ current=use(fixed)
  // Full-height industrial windows. Keep the centre bays free of furniture.
  function glazing(a,b,y,count){
   const previous=current
-  current=section([(a+b)/2,y,b-a,.16,0,5])
+  current=use(section([(a+b)/2,y,b-a,.16,0,5]))
   const pitch=(b-a)/count
   const glass=new T.Mesh(new T.PlaneGeometry(b-a,4.87),new T.MeshBasicMaterial({
    color:0x9fd9f8,transparent:true,opacity:.135,depthWrite:false,side:T.DoubleSide
@@ -82,24 +57,24 @@ export function buildHall(T,city){
   for(let i=0;i<=count;i++)box(a+i*pitch,y,0,i%3?.06:.115,.14,4.98,ink)
   for(const z of [.06,2.93,4.86])box((a+b)/2,y,z,b-a,.16,.085,ink)
   for(let i=0;i<count;i++)box(a+(i+.5)*pitch,y,3,.04,.08,1.88,steel)
-  current=previous
+  current=use(previous)
  }
  glazing(0,43,26,28)
- current=section([78.8,26,13.6,.2,0,5])
+ current=use(section([78.8,26,13.6,.2,0,5]))
  box(78.8,26,0,13.6,.2,5,steel)
  glazing(43,57,26,9);glazing(57,72,26,10)
  for(const x of [49.5,63.5]){
-  current=section([x,26,2.5,.4,0,3])
+  current=use(section([x,26,2.5,.4,0,3]))
   for(const side of [-1,1]){
    box(x+side*1.17,25.89,0,.1,.18,2.95,ink)
    box(x+side*.13,25.72,.92,.05,.06,.65,ink)
   }
   box(x,25.9,0,.07,.17,2.98,ink)
  }
- current=fixed
+ current=use(fixed)
  glazing(3,cafeYard-1.4,0,6);glazing(cafeYard+1.4,20,0,4)
  for(const [x] of doors){
-  current=section([x,0,x===cafeYard?2.8:8,.3,0,4.7])
+  current=use(section([x,0,x===cafeYard?2.8:8,.3,0,4.7]))
   if(x===cafeYard){
    glazing(x-1.4,x+1.4,0,2)
    box(x,0,2.99,2.8,.16,.45,ink)
@@ -113,24 +88,24 @@ export function buildHall(T,city){
  }
  for(const [x,title,c] of [[49.5,'БИБЛИОТЕКА',0xe88a0e],[63.5,'ТЕХЛАБ',0x216246],[cafeHall,'ВОЛНА',blue]]){
   const y=x===cafeHall?11:17
-  current=section([x,y,3.4,.31,2.95,3.65])
+  current=use(section([x,y,3.4,.31,2.95,3.65]))
   for(const side of [-1,1])box(x+side*1.52,y,0,.12,.31,3.52,ink)
   box(x,y,3,3.36,.3,.64,c)
   if(title!=='ВОЛНА')sign(title,x,y-.16,3.32,3.34,.62,c)
   sign(title,x,y+.16,3.32,3.34,.62,c,Math.PI)
  }
- current=fixed
+ current=use(fixed)
  // The concentric floor mark and overhead directions in the entrance hall.
  for(const radius of [1.32,1.72,2.11]){
   const ring=new T.Mesh(new T.RingGeometry(radius-.13,radius,64),new T.MeshBasicMaterial({color:new T.Color(white).convertSRGBToLinear()}))
   ring.rotation.x=-Math.PI/2;ring.position.set(30,.025,-18.5);scene.add(ring)
  }
- current=section([37.2,9,7,.2,3,5])
+ current=use(section([37.2,9,7,.2,3,5]))
  box(37.2,9,3.06,6.92,.17,.89,ink)
  sign('←  Зал    /    Библиотека  ·  Музей  →',37.2,8.9,3.5,6.9,.87)
  for(const x of [34.4,40])box(x,9,3.9,.04,.04,1,steel)
  for(const x of [33.16,40.84,73.16,77.84]){
-  current=section([x,5.5,.3,11,0,5])
+  current=use(section([x,5.5,.3,11,0,5]))
   const narrow=x===77.84
   const posters=narrow?[1.2,3.25,7.1,10.25]:[2,4.6,7.2,9.8]
   for(const y of posters){
@@ -144,21 +119,21 @@ export function buildHall(T,city){
   for(const y of [13,15.9,23,6]){
    if(x>71&&y>11)continue
    if(y===6&&x>20&&Math.abs(x-37)>4&&Math.abs(x-76)>2)continue
-   current=section([x,y,2.85,.16,4.3,4.5])
+   current=use(section([x,y,2.85,.16,4.3,4.5]))
    box(x,y,4.34,2.85,.16,.12,ink)
    light(x,y,4.31,2.76,.13,.06)
   }
  }
  for(const y of [12.35,16.55,24.5]){
-  current=section([35,y,70,.4,4.7,4.9])
+  current=use(section([35,y,70,.4,4.7,4.9]))
   for(const offset of [0,.2])box(35,y+offset,4.72,70,.1,.11,steel)
  }
  const colors=[0xc75938,0x344961,0xf5dfb1,0x267677,0x613337,0xf2ad32,0xdedacc]
  for(const {kind,x,y,w,d} of items){
-  current=fixed
+  current=use(fixed)
   if(kind!=='table'&&kind!=='stairs')box(x+.045,y-.055,.002,w+.13,d+.12,.009,0x858585)
   const top={wall:5,pillar:4.8,books:3.2,stack:1.9,divider:3.7,cabinet:3.7,plant:1.9,lab:1.7}[kind]
-  if(top)current=section([x,y,w,d,0,top])
+  if(top)current=use(section([x,y,w,d,0,top]))
   if(kind==='wall'){
    if(x===78){
     for(const doorY of [5.55,8.75]){
@@ -198,7 +173,7 @@ export function buildHall(T,city){
    box(x,y,0,.59,.59,.26,steel)
   }
   if(kind==='stage'){
-   current=section([.75,y,.74,12,0,5])
+   current=use(section([.75,y,.74,12,0,5]))
    box(x,y,0,w,d,.38,ink);box(.6,y,.38,.4,12,4.58,ink)
    sign('◎  ОКТАВА',.83,y,2.58,7.4,3.45,0xf2f1e9,Math.PI/2,0xbc3826)
    for(const side of [-1,1])for(let i=0;i<9;i++)round(1.05,y+side*(4+i*.23),.38,.29,4.45,steel)
@@ -244,7 +219,7 @@ export function buildHall(T,city){
    if(kind==='lab'){
     box(x,y,.92,1.1,.44,.77,ink);light(x,y-.23,1,.95,.03,.6,0x75dab9)
    }else for(let j=0;j<18;j++){
-    if(!j)current=section([x,y,1.6,4.7,2.5,5])
+    if(!j)current=use(section([x,y,1.6,4.7,2.5,5]))
     const h=3.12+.4*Math.cos(j*2)
     box(x+.48*Math.sin(j),y-2+j*.24,h,.34,.06,.48,j%2?white:grey,0,j)
     box(x+.48*Math.sin(j),y-2+j*.24,h+.48,.012,.012,4.9-h-.48,steel)
@@ -270,7 +245,7 @@ export function buildHall(T,city){
    round(x,y,0,.4,.06,ink);round(x,y,0,.07,.58,ink);round(x,y,.58,.79,.055,oak)
   }
   if(kind==='banquette'){
-   current=section([20,5.5,.2,11,0,5])
+   current=use(section([20,5.5,.2,11,0,5]))
    for(let i=0;i<4;i++)box(15.97,5.55,.014+i*.002,5.28-i*.17,8.08-i*.17,.002,[0xa85041,0xe6a57d,0x964539,0xb85f4b][i])
    for(let i=0;i<9;i++)for(let j=0;j<5;j++)box(14.03+j*.97,2.38+i*.79,.024,.27,.27,.003,0xe6aa83,0,Math.PI/4)
    box(x,y,.06,w,d,.38,ink)
@@ -309,7 +284,7 @@ export function buildHall(T,city){
    for(let j=0;j<3;j++)box(x,y-1.93,1.11+j*.24,.79,.98,.035,steel)
    for(let j=0;j<5;j++)round(x+.17,y-2.3+j*.18,1.15,.15,.09,oak)
    for(let i=0;i<6;i++)round(x,y+.5+i*.26,1.1,.16,.2,white)
-   current=section([x,y,.4,4,2.7,5])
+   current=use(section([x,y,.4,4,2.7,5]))
    for(let j=0;j<3;j++){
     box(x,y-1.62+j*1.57,3,.025,.025,1.83,ink)
     round(x,y-1.62+j*1.57,2.74,.26,.38,0xc2833a)
@@ -324,7 +299,7 @@ export function buildHall(T,city){
    }
   }
   if(kind==='stairs'){
-   current=section(null)
+   current=use(section(null))
    current.group.rotation.y=-Math.PI/2
    current.group.position.set(x-13,0,-y)
    const centre=0
@@ -376,51 +351,14 @@ export function buildHall(T,city){
    }
   }
  }
- const shapes=[new T.BoxGeometry(),new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,14)]
- for(const {group,batches} of sections)batches.forEach((batch,i)=>{
-  if(!batch.length)return
-  const geometry=shapes[i]
-  const material=i===1?new T.MeshBasicMaterial():new T.MeshLambertMaterial()
-  const mesh=new T.InstancedMesh(geometry,material,batch.length),o=new T.Object3D()
-  batch.forEach(([x,y,z,w,h,d,c,r],n)=>{
-   o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.y=r;o.updateMatrix()
-   mesh.setMatrixAt(n,o.matrix);mesh.setColorAt(n,new T.Color(c).convertSRGBToLinear())
-  })
-  mesh.frustumCulled=false;group.add(mesh)
- })
- const occluders=sections.filter(p=>p.bounds&&p.group.children.length)
- for(const {group} of occluders)for(const mesh of group.children)mesh.userData.base=mesh.material.opacity
- const ray=new T.Ray(),bounds=new T.Box3()
+ const fade=finish()
  const animateVisitors=visitors(T,scene)
- let first=true
  return {scene,blocked,height,people:animateVisitors.people,update(state,dt){
   animateVisitors(dt,state)
-  const {x,y,r,pitch,jumpHeight=0}=state
+  const {x,y,r}=state
   yard.visible=Math.cos(r)<-.01
   street.visible=y>8&&Math.cos(r)>-.45
-  ray.origin.set(x,height(x,y)+jumpHeight+.88,-y)
-  ray.direction.set(Math.sin(r)*Math.cos(pitch),Math.sin(pitch),Math.cos(r)*Math.cos(pitch))
-  for(const part of occluders){
-   const {group,bounds:[a,b,w,d,lo,hi]}=part
-   const margin=part.hidden ? .84 : .54
-   bounds.min.set(a-w/2-margin,lo-(lo>4?1.95:1.13),-b-d/2-margin)
-   bounds.max.set(a+w/2+margin,hi+.62,-b+d/2+margin)
-   // Ceiling fixtures on the camera side otherwise float across the room.
-   const inFront=(a-x)*ray.direction.x+(y-b)*ray.direction.z
-   part.hidden=ray.intersectsBox(bounds)||(lo>4&&inFront>(part.hidden?-.15:.12))
-   const target=part.hidden?0:1
-   if(part.opacity===target)continue
-   part.opacity=first?target:part.opacity+(target-part.opacity)*(1-Math.exp(-dt*17))
-   if(Math.abs(part.opacity-target)<.015)part.opacity=target
-   group.visible=part.opacity>0
-   for(const mesh of group.children){
-    const mat=mesh.material
-    mat.opacity=mesh.userData.base*part.opacity
-    mat.transparent=mat.opacity<1
-    mat.depthWrite=!mat.transparent
-   }
-  }
-  first=false
+  fade(state,dt,height)
   document.getElementById('loc').textContent='Октава · '+roomName(x,y)
  }}
 }
