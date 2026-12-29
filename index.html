@@ -15,7 +15,7 @@ if(gameRoot&&(location.pathname===gameRoot||location.pathname===gameRoot+'index.
  window.cityGoal=name=>window.ym(id,'reachGoal',name)
 }
 </script>
-<link rel="stylesheet" href="game.css?v=6da09335b5d5">
+<link rel="stylesheet" href="game.css?v=7d8b7e7630b0">
 <main id="loading" role="status"><b>Город Т</b><progress></progress><span>Загружаем квартал…</span></main>
 <div id="arrival" hidden>
  <button id="introSkip">Пропустить</button>
@@ -25,7 +25,8 @@ if(gameRoot&&(location.pathname===gameRoot||location.pathname===gameRoot+'index.
 </div>
 <header><b>Город Т</b>　<time id="tulaTime" title="Время в Туле"></time>　<span id="loc">Загрузка квартала…</span><span hidden>　<span id="fxHint">G · выключить эффекты</span><span id="stepHint">H · выключить шаги</span>　<span id="musicHint">N · выкл. музыку</span></span></header>
 <a class="support" href="https://yoomoney.ru/fundraise/1MBTMUCU2I1.261223" target="_blank" rel="noopener noreferrer" title="Открыть сбор на ЮMoney в новой вкладке"><span aria-hidden="true">♥</span> Поддержать проект</a>
-<footer>WASD / ↑↓←→　ходьба　　 Shift　бег　 Пробел　прыжок　　 <span id="mouseHint">Клик · обзор мышью</span>　　 Колесо　масштаб　　 M　карта　　 I　рюкзак</footer>
+<output id="snowReply" hidden></output>
+<footer><span id="snowHint" hidden>G　зажать · снежок　　 </span>WASD / ↑↓←→　ходьба　　 Shift　бег　 Пробел　прыжок　　 <span id="mouseHint">Клик · обзор мышью</span>　　 Колесо　масштаб　　 M　карта　　 I　рюкзак</footer>
 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
 <div id="energy" hidden><span></span><progress max="100" aria-label="Выносливость"></progress><small></small></div>
 <output id="speed"></output>
@@ -33,6 +34,7 @@ if(gameRoot&&(location.pathname===gameRoot||location.pathname===gameRoot+'index.
 <output id="prompt" hidden></output>
 <dialog id="interaction"></dialog>
 <nav id="mobile">
+ <button id="snowThrow" hidden>Снежок</button>
  <button id="jump">Прыжок</button><button id="atlas">Карта</button><button id="openBag" aria-label="Открыть рюкзак" aria-haspopup="dialog" aria-controls="places" title="Рюкзак (I / Ш)" aria-keyshortcuts="I"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 5V4a3 2 0 0 1 6 0v1M4 12a8 7 0 0 1 16 0v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z"/><path d="M7 22v-6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6M7 17h10m-3 0v1.5M10 10h4"/></svg></button><button id="options" aria-label="Настройки и рюкзак">☰</button>
  <div id="stick" aria-label="Движение"><i></i></div>
 </nav>
@@ -62,4 +64,4 @@ if(gameRoot&&(location.pathname===gameRoot||location.pathname===gameRoot+'index.
   <button value="buy">Да, купить</button>
  </form>
 </dialog>
-<script src="game.js?v=c41d46482997" data-model="Tula.glb?v=0c81a9896839"></script>
+<script src="game.js?v=6b1c96c8bf55" data-model="Tula.glb?v=0c81a9896839"></script>

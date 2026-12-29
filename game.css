@@ -212,3 +212,11 @@ button,#prompt{cursor:pointer}
 .mural-card .mural-credit{margin:5px 0 14px}
 .mural-card p{margin:10px 0}
 #interaction .mural-card+p{color:#ffcb65;font-size:14px}
+
+#interaction:has(.tennis-score){box-sizing:border-box;width:min(94vw,620px);max-height:96dvh;text-align:center;padding:12px}
+.tennis-score{display:block;color:#ffcb65;font-size:19px;white-space:pre;font-variant-numeric:tabular-nums}
+.tennis-score+canvas{margin:8px auto;width:min(100%,max(160px,calc(115dvh - 245px)));height:auto;border-radius:10px;cursor:crosshair;touch-action:none}
+
+#snowReply{position:fixed;transform:translate(-50%,-100%);background:#fffaf0;color:#152830;font-weight:600;padding:7px 12px;border-radius:12px 12px 12px 2px;pointer-events:none;white-space:nowrap}
+#snowThrow{position:fixed;right:var(--r);bottom:calc(var(--b) + 82px);touch-action:none;user-select:none;-webkit-touch-callout:none}
+@media (pointer:fine) and (min-width:800px){#snowThrow{display:none}}
