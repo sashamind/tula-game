@@ -99,6 +99,15 @@ export function snowballs(T,{scene,camera},city,state,people,friends,snowman){
  const matrix=new T.Matrix4()
  group.add(guide)
  guide.visible=readyBall.visible=false
+ let lastX=Infinity,lastY=Infinity,onSnow=false
+ function snowUnderfoot(exact=false){
+  const distance=Math.hypot(state.x-lastX,state.y-lastY)
+  if(distance>0&&(exact||distance>=.28)){
+   lastX=state.x;lastY=state.y
+   onSnow=state.snowHeight(lastX,-lastY)!==undefined
+  }
+  return onSnow
+ }
  let held=false,charge=0,delay=3,turn=0,speaker,time=0,enabled=false
  function cancel(){held=false;charge=0;state.scoop=0;guide.visible=readyBall.visible=false}
  function say(who,line){
@@ -117,11 +126,11 @@ export function snowballs(T,{scene,camera},city,state,people,friends,snowman){
  }
  const reach=()=>Math.min(11,3+Math.max(0,charge-.34)*7)
  window.addEventListener('keydown',e=>{
-  if(e.code==='KeyG'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&enabled)held=true
+  if(e.code==='KeyG'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&enabled&&snowUnderfoot(true))held=true
  })
  window.addEventListener('keyup',e=>{if(e.code==='KeyG')release()})
  window.addEventListener('blur',cancel)
- button.onpointerdown=e=>{if(enabled){button.setPointerCapture(e.pointerId);held=true}}
+ button.onpointerdown=e=>{if(enabled&&snowUnderfoot(true)){button.setPointerCapture(e.pointerId);held=true}}
  button.onpointerup=release
  button.onpointercancel=cancel
  function impact(body,normal){
@@ -132,8 +141,10 @@ export function snowballs(T,{scene,camera},city,state,people,friends,snowman){
    flakes.push({bit,v:new T.Vector3(Math.random()*5-2.5,Math.random()*3,Math.random()*5-2.5),life:.4})
   }
   if(normal&&Math.abs(normal.y)<.4){
-   const mark=mesh(1,spot,snow.clone())
-   mark.material.transparent=true
+   const mark=mesh(1,spot,new T.MeshStandardMaterial({
+    color:new T.Color(0xcbdde9).convertSRGBToLinear(),roughness:1,transparent:true,depthWrite:false
+   }))
+   mark.receiveShadow=true
    mark.position.copy(body.position).addScaledVector(normal,.025)
    mark.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal)
    marks.push({mark,life:8})
@@ -196,6 +207,8 @@ export function snowballs(T,{scene,camera},city,state,people,friends,snowman){
   for(const p of friends)p.hidden=!winter
   group.visible=!!winter&&!state.map
   enabled=!opening&&canThrow(state)&&!document.querySelector('dialog[open]')
+  // A finished snowball can be carried off the snow while the button stays down.
+  if(enabled&&charge<.34)enabled=snowUnderfoot(held)
   if(button.hidden===enabled)button.hidden=hint.hidden=!enabled
   if(!bubble.hidden)bubble.hidden=true
   if(!enabled)cancel()

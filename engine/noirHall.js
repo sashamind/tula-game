@@ -1,6 +1,8 @@
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import {moaiPrint} from './moai.js'
 import {streetView} from './oktavaStreet.js'
 import {fittings} from './fittings.js'
-import {noirPlan,depth,length,entrances,flights} from './noirPlan.js'
+import {noirPlan,depth,length,entrances,flights,grpDeck,surfDeck,surfBarY,grpBarY} from './noirPlan.js'
 import {renderPeople,walker} from '../characters/pedestrians.js'
 
 export function buildNoir(T,city){
@@ -56,6 +58,17 @@ export function buildNoir(T,city){
  }
  box(58.5,5.1,0,13,10.2,.01,0x666464)
  box(79.8,5.1,0,8.6,10.2,.01,0xaeaca4)
+ function coffeeTable(x,y,small,z=0){
+   round(x,y,z+.01,.46,.05,ink);round(x,y,z+.06,.085,.68,ink)
+   round(x,y,z+.74,small?.67:.94,.065,small&&!z?steel:oak)
+   round(x+.14,y,z+.81,.115,.14,cream)
+   for(const side of [-1,1]){
+    const a=x+(small?0:.78*side),b=y+(small?.51*side:0)
+    for(const k of [-.2,.2])box(a+k,b,z+.02,.036,.36,.4,steel)
+    box(a,b,z+.42,.49,.45,.07,ink)
+    box(a+(small?0:side*.21),b+(small?side*.2:0),z+.49,small?.48:.045,small?.045:.44,.41,0x453533)
+   }
+  }
  for(const {kind,x,y,w,d} of items){
   use(fixed)
   if(kind==='glass')pane(x,y,w,d)
@@ -78,25 +91,25 @@ export function buildNoir(T,city){
    box(x,y,0,w,d,5,0xa9a59a)
    box(x,y,4.58,w+.36,d+.36,.42,cream)
   }
+  if(kind==='armchair'){
+   const chair=surfChair(T)
+   chair.position.set(x,.01,-y)
+   fixed.group.add(chair)
+  }
   if(kind==='bench'){
    box(x,y,0,w-.12,d-.12,.37,ink)
    box(x,y,.37,w,d,.12,oak)
    for(let i=-3;i<=3;i++)box(x+(w<d?i*.085:0),y+(w>d?i*.085:0),.49,w<d?.065:w,w>d?.065:d,.025,0xcc9261)
   }
-  if(kind==='table'||kind==='small'){
-   const small=kind==='small'
-   round(x,y,.01,.46,.05,ink);round(x,y,.06,.085,.68,ink)
-   round(x,y,.74,small?.67:.94,.065,small?steel:oak)
-   round(x+.14,y,.81,.115,.14,cream)
-   for(const side of [-1,1]){
-    const a=x+(small?0:.78*side),b=y+(small?.51*side:0)
-    for(const k of [-.2,.2])box(a+k,b,.02,.036,.36,.4,steel)
-    box(a,b,.42,.49,.45,.07,ink)
-    box(a+(small?0:side*.21),b+(small?side*.2:0),.49,small?.48:.045,small?.045:.44,.41,0x453533)
-   }
-  }
+  if(kind==='table'||kind==='small')coffeeTable(x,y,kind==='small')
   if(kind==='bar'){
    const surf=x<70
+   if(surf){
+    const counter=section(null)
+    counter.group.position.set(2*x,0,-2*y)
+    counter.group.rotation.y=Math.PI
+    use(counter)
+   }
    box(x,y,.01,w,d,1.05,surf?steel:0x843d2d)
    for(let i=0;i<32;i++)box(x,y-d/2+(i+.5)*d/32,.09,w+.03,.035,.94,surf?0xb7b6af:oak)
    box(x,y,1.05,w+.16,d+.15,.085,surf?0xd4c8b3:ink)
@@ -110,6 +123,10 @@ export function buildNoir(T,city){
    for(const k of [-1,1])box(x+.4*k,y-1.32,1.14,.045,1.85,.43,0x95afb2)
   }
  }
+ // Enclose the inaccessible end bay on the gallery and courtyard sides.
+ wall(8,10.2,16,.16,cream)
+ wall(8,.08,16,.16,cream)
+ wall(.08,5.1,.16,10.2,cream)
  wall(.08,12.7,.16,5.2,cream)
  wall(length-.08,18,.16,15.6,cream)
  wall(16,5.1,.16,10.2,cream)
@@ -150,16 +167,16 @@ export function buildNoir(T,city){
   box(x,12.7,4.62,4,.18,.13,ink);light(x,12.7,4.58,3.92,.16,.05)
  }
  // Surf's red velvet curtains, framed prints, bottle shelves and globe pendants.
- part(52.28,3.6,.38,5.15,0,4)
+ part(52.28,2.32,.42,2.55,0,4)
  for(let i=0;i<5;i++){
-  box(52.28,3.6,.4+.62*i,.42,5.1,.055,ink)
-  for(let j=0;j<15;j++){
+  box(52.28,2.32,.4+.62*i,.42,2.55,.055,ink)
+  for(let j=0;j<7;j++){
    const h=.14+((i*3+j)%5)*.045
-   round(52.32,1.32+j*.32,.46+.62*i,.16,h,[oak,cream,0x47604d,pink,0x983733][(i+j*3)%5])
-   round(52.32,1.32+j*.32,.46+.62*i+h,.08,.08,steel)
+   round(52.32,1.36+j*.32,.46+.62*i,.16,h,[oak,cream,0x47604d,pink,0x983733][(i+j*3)%5])
+   round(52.32,1.36+j*.32,.46+.62*i+h,.08,.08,steel)
   }
  }
- for(const x of [52.12,52.46])for(const y of [1.1,3.6,6.1])box(x,y,0,.04,.05,3.54,ink)
+ for(const x of [52.12,52.46])for(const y of [1.07,3.57])box(x,y,0,.04,.05,3.54,ink)
  for(const x of [55.35,58.8,62.3]){
   part(x,5,.23,10,4.6,5)
   box(x,5,4.78,.23,10,.22,ink)
@@ -169,25 +186,52 @@ export function buildNoir(T,city){
  for(let i=0;i<24;i++)box(52.23+i*.145,9.95,0,.16,.18+(i%2)*.13,4.97,i%2?0xa02522:0x711617)
  sign('SURF COFFEE',54,9.72,3,3,.65,0x771b17)
  for(const [x,y,dir] of [[64.82,5,-1],[83.94,5,-1],[75.68,5,1]]){
-  part(x,y,.2,10,0,5);box(x,y,0,.16,10,5,x<70?0x443832:0xf0dfa8)
+  const wallSection=section([x,y,.2,10,0,5])
+  use(wallSection)
+  box(x,y,0,.16,10,5,x<70?0x443832:0xf0dfa8)
   if(x<70){
    for(let i=0;i<3;i++){
-    box(x-.12,3+i*2,1.18,.15,1.53,1.86,ink)
-    for(let k=0;k<6;k++)box(x-.22,3+i*2,1.3+k*.267,.06,1.34,.27,[cream,pink,oak,steel,ink,coal][(i+k)%6])
+    box(x-.12,3+i*2,.76,.15,1.53,1.86,ink)
+    const print=moaiPrint(T,i)
+    print.position.set(x-.2,1.69,-(3+i*2))
+    print.rotation.y=-Math.PI/2
+    wallSection.group.add(print)
    }
   }else if(dir===1)box(x+.1,4.5,.9,.09,8,2.2,steel)
-  else sign('G R P      /      COFFEE     •     FILTER     •     MILK',x-.15,4,3.21,6,.47,ink,-Math.PI/2)
+  else {
+   sign('G R P      /      COFFEE     •     FILTER     •     MILK',x-.15,4,3.21,6,.47,ink,-Math.PI/2)
+   box(x-.126,8.48,.9,.09,1.56,2.1,0x211c38)
+   const painting=grpPainting(T)
+   painting.position.set(x-.174,1.95,-8.48)
+   painting.rotation.y=-Math.PI/2
+   wallSection.group.add(painting)
+  }
  }
  for(let i=0;i<3;i++)globe(62.5,2.8+i*1.2,3.45+i*.25,.44)
- for(const [x,w,start,dir,landing] of flights){
-  part(x,start+dir*2.1,w,4.2,0,3.8)
+ for(const [x,w,start,dir,landing,count,tread=.3] of flights){
+  const span=count*tread,rise=2.8/count
+  // The camera ray starts inside the flight while climbing. Keep the stairs solid.
+  if(landing){
+   const stairs=section(null)
+   stairs.group.name=x===60?'Surf stairs':'GRP stairs'
+   use(stairs)
+  }else part(x,start+dir*span/2,w,span,0,3.8)
+  if(x===60){
+   // Enclose the bar-facing side, recessed just behind the oak stair nosings.
+   const wallX=surfDeck.left+.095,plaster=0xbcb4a8
+   for(let i=1;i<count;i++){
+    box(wallX,start+(i+.5)*tread,.01,.14,tread,i*rise-.01,plaster)
+   }
+   const {landing:top,back}=surfDeck
+   box(wallX,(top+back)/2,.01,.14,back-top,2.58,plaster)
+  }
   const color=x<70?oak:coal
-  for(let i=0;i<14;i++){
-   const y=start+dir*(i+.5)*.3,z=i*.2
-   box(x,y,z,w,.305,.2,color)
+  for(let i=0;i<count;i++){
+   const y=start+dir*(i+.5)*tread,z=i*rise
+   box(x,y,z,w,tread+.005,rise,color)
    for(const k of [-1,1]){
     box(x+k*w/2,y,z,.04,.04,1.16,ink)
-    box(x+k*w/2,y,z+1.12,.065,.31,.06,ink)
+    box(x+k*w/2,y,z+1.12,.065,tread+.01,.06,ink)
    }
   }
   if(!landing){
@@ -195,20 +239,46 @@ export function buildNoir(T,city){
    sign('2  ЭТАЖ   •   ЗАКРЫТО',x,4.68,3.45,3,.51,ink,Math.PI)
    continue
   }
-  const left=x-w/2,right=x===60?65:81,mid=(left+right)/2
-  part(mid,9.08,right-left,2.18,2.58,4)
-  box(mid,9.08,2.59,right-left,2.18,.21,color)
-  for(let a=left+w;a<right;a+=.17)box(a,8,2.8,.031,.04,1,ink)
-  box((left+w+right)/2,8,3.77,right-left-w,.065,.075,color)
-  for(let j=0;j<3;j++)light(mid,8.35+j*.73,2.55,right-left-.24,.04,.05)
+  if(x===60){
+   const {left,right,front,back,tableX,rows,edge,landing:top}=surfDeck
+   const mid=(left+right)/2,cy=(front+back)/2
+   const deck=section([mid,cy,right-left,back-front,2.55,3.98])
+   deck.walkableTop=2.8
+   use(deck)
+   box(mid,(top+back)/2,2.59,right-left,back-top,.21,oak)
+   box((edge+right)/2,(front+top)/2,2.59,right-edge,top-front,.21,oak)
+   for(const row of rows)coffeeTable(tableX,row,false,2.8)
+   for(let b=front;b<top;b+=.17)box(edge,b,2.8,.04,.031,1,ink)
+   box(edge,(front+top)/2,3.77,.065,top-front,.075,oak)
+   for(let a=edge;a<right;a+=.17)box(a,front,2.8,.031,.04,1,ink)
+   box((edge+right)/2,front,3.77,right-edge,.065,.075,oak)
+   light((edge+right)/2,front+.15,2.55,right-edge-.1,.04,.05)
+   for(let b=top;b<back;b+=.17)box(left,b,2.8,.04,.031,1,ink)
+   box(left,(top+back)/2,3.77,.065,back-top,.075,oak)
+   continue
+  }
+  const {left,front,back,right,tableX,tableY}=grpDeck
+  const mid=(left+right)/2,cy=(front+back)/2
+  const deck=section([mid,cy,right-left,back-front,2.55,4])
+  deck.walkableTop=2.8
+  use(deck)
+  box(mid,cy,2.59,right-left,back-front,.21,color)
+  coffeeTable(tableX,tableY,true,2.8)
+  for(const [a,b] of [[left,x-w/2],[x+w/2,right]]){
+   for(let i=a;i<b;i+=.17)box(i,front,2.8,.031,.04,1,ink)
+   box((a+b)/2,front,3.77,b-a,.065,.075,color)
+  }
+  for(let b=front;b<back;b+=.17)box(right,b,2.8,.04,.031,1,ink)
+  box(right,cy,3.77,.065,back-front,.075,color)
+  for(let j=-1;j<=1;j++)light(mid,cy+j,2.55,right-left-.24,.04,.05)
  }
  const people=[[18,12,44,12],[53,13,79,13],[92,12,109,12]].map(path=>walker(path,Math.random,(x,y)=>[x,y]))
- for(const [x,y,heading,coat,seated] of [[55.65,5.35,1.57,cream],[83.3,4.76,-1.57,ink],[63.68,2,-1.57,pink,true],[62.22,5.1,1.57,ink,true],[76.25,3.61,0,oak,true]]){
+ for(const [x,y,heading,coat,seated] of [[57.65,surfBarY,-Math.PI/2,cream],[83.3,grpBarY,-1.57,ink],[63.68,2,-1.57,pink,true],[62.22,5.1,1.57,ink,true],[76.25,3.61,0,oak,true]]){
   people.push({x,y,heading,coat,seated,apron:!seated,hat:0x442d26,scarf:coat,legs:ink,skin:0xe9b58e,height:.88,phase:0,pace:0,step(dt){this.phase+=dt;this.heading=heading+.14*Math.sin(this.phase)}})
  }
  const animate=renderPeople(T,scene,people,3,true),fade=finish()
  return {building:'noir',scene,blocked,height,people,update(state,dt){
-  animate(dt,state);fade(state,dt,height)
+  animate(dt,state);fade(state,dt,()=>state.elevation)
   const {x,y}=state
   yard.visible=y<17&&Math.cos(state.r)<-.1
   street.visible=y>10&&Math.cos(state.r)>.1
@@ -218,4 +288,65 @@ export function buildNoir(T,city){
    y<10.2&&x>84.15?'Лестница':y>15.2&&x<52?'Свободный зал':'Галерея'
   document.getElementById('loc').textContent='Нуар Дом · '+label
  }}
+}
+
+// Local +X faces the bar. Batch the upholstery and walnut frame into one mesh.
+function surfChair(T){
+ const positions=[],normals=[],colors=[]
+ function piece(color,x,h,z,length,height,width,radius,angle=0,taper=0){
+  const g=new RoundedBoxGeometry(length,height,width,radius>.04?3:1,radius)
+  const v=g.attributes.position
+  if(taper){
+   for(let i=0;i<v.count;i++)v.setX(i,v.getX(i)*(1+taper*(v.getY(i)/height-.5)))
+   g.computeVertexNormals()
+  }
+  g.rotateZ(angle).translate(x,h,z)
+  positions.push(...v.array)
+  normals.push(...g.attributes.normal.array)
+  const c=new T.Color(color).convertSRGBToLinear()
+  for(let i=0;i<v.count;i++)colors.push(c.r,c.g,c.b)
+ }
+ const linen=0xcab59c,wood=0x784022
+ piece(linen,.085,.47,0,1.01,.24,1.04,.115,.085)
+ piece(linen,-.35,.91,0,.235,1.04,1.04,.115,.245)
+ for(const side of [-1,1]){
+  const z=side*.565
+  piece(wood,.37,.392,z,.099,.79,.068,.012,.245,.44)
+  piece(wood,-.346,.392,z,.093,.79,.068,.012,-.24,.44)
+  piece(wood,.014,.735,z,.59,.092,.068,.013,-.04)
+  piece(0x93552d,.035,.817,z,.85,.063,.133,.023,-.04)
+ }
+ const g=new T.BufferGeometry()
+ for(const [name,values] of [['position',positions],['normal',normals],['color',colors]])
+  g.setAttribute(name,new T.Float32BufferAttribute(values,3))
+ return new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.92}))
+}
+
+function grpPainting(T){
+ const canvas=document.createElement('canvas')
+ canvas.width=480;canvas.height=648
+ const c=canvas.getContext('2d')
+ c.fillStyle='#ffedc3'
+ c.fillRect(0,0,480,648)
+ const green=c.createLinearGradient(0,165,0,648)
+ green.addColorStop(0,'#00b678')
+ green.addColorStop(1,'#005444')
+ c.fillStyle=green
+ c.beginPath()
+ c.moveTo(0,126);c.lineTo(365,225);c.lineTo(365,648);c.lineTo(0,648);c.fill()
+ c.fillStyle='#242476';c.fillRect(365,0,115,648)
+ c.fillStyle='#d92e51';c.fillRect(298,151,23,31)
+ // Broken ivory brush marks along the edges of the green field.
+ c.fillStyle='#fff4d9'
+ for(const [x,y,w,h,opacity] of [[0,175,27,126,.66],[18,268,33,38,.44],[0,384,25,142,.48],
+  [331,478,34,170,.8],[302,565,45,68,.49],[257,532,41,108,.18],[210,577,75,19,.16]]){
+  c.globalAlpha=opacity
+  c.fillRect(x,y,w,h)
+  c.globalAlpha=opacity*.45
+  for(let i=0;i<h;i+=3)c.fillRect(x-9*Math.sin(i),y+i,w+12*Math.cos(i*4),2)
+ }
+ const map=new T.CanvasTexture(canvas)
+ map.encoding=T.sRGBEncoding
+ map.anisotropy=4
+ return new T.Mesh(new T.PlaneGeometry(1.56,2.1),new T.MeshBasicMaterial({map}))
 }

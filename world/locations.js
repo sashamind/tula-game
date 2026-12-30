@@ -3,6 +3,7 @@ const startSpot=[-33,-52,1,51]
 export const [stopX,stopY]=startSpot
 export function showMural(state,index){
  state.interior=null
+ if(state.roof)Object.assign(state,{roof:null,ladderProgress:null,climbing:0,jumpHeight:0,jumpVelocity:0,elevation:0})
  const [s,d,heading,scale]=[[37.5,-5.3,-.56,52],[49.55,46.6,1.02,34],[72,26,2.58,42]][index]
  state.x=-219.67184-.531251*s+.847215*d
  state.y=-72.51195-.847215*s-.531251*d
@@ -10,6 +11,7 @@ export function showMural(state,index){
 }
 export function focus(state,k){
  state.interior=null
+ if(state.roof)Object.assign(state,{roof:null,ladderProgress:null,climbing:0,jumpHeight:0,jumpVelocity:0,elevation:0})
  if(k==='v'){
   state.x=-219.67184-.531251*40.3-.847215*4.85
   state.y=-72.51195-.847215*40.3+.531251*4.85

@@ -18,11 +18,15 @@ test('Уличные беседы меняются, на остановке ос
   for(let i=0;i<3;i++){
    panel.replaceChildren()
    point.smallTalk(panel,add)
+   assert.equal(/^(Привет|Здравствуйте|Извините)/.test(rows[1].text),i===0)
    questions.add(rows[1].text)
    rows[1].onclick()
    assert.equal(rows[1].className,'speech')
   }
   assert.equal(questions.size,3)
+  panel.replaceChildren()
+  point.smallTalk(panel,add)
+  assert.doesNotMatch(rows[1].text,/^(Привет|Здравствуйте|Извините)/)
  }
  panel.replaceChildren()
  points[0].smallTalk(panel,add)

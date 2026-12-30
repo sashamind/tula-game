@@ -38,7 +38,7 @@ function court(c,m){
 
 export function tennis(panel,add,signal,sound){
  add('h2','У теннисного стола')
- add('p','О, сыграем до пяти? А то я уже минут десять сам себе подаю.').className='speech'
+ add('p','Привет! Сыграем до пяти? А то я уже минут десять сам себе подаю.').className='speech'
  add('button','Давай!').onclick=()=>{
   panel.replaceChildren()
   const score=add('strong','')

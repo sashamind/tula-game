@@ -12,7 +12,7 @@ export function printOpacity(age){
  return .68*t*t*(3-2*t)
 }
 
-export function createFootprints(T,scene,city,snow){
+export function snowSurface(T,city,snow){
  // Only sample low surfaces on heel strikes or wheel movement.
  const surfaces=[]
  city.traverse(o=>{
@@ -31,6 +31,11 @@ export function createFootprints(T,scene,city,snow){
   if(!hit||!Object.hasOwn(snow,hit.object.material.name)||hit.object.material.name==='49babf')return
   return hit.point.y
  }
+ return snowHeight
+}
+
+export function createFootprints(T,scene,city,snow){
+ const snowHeight=snowSurface(T,city,snow)
  const tracks=tyreTracks(T,scene,snowHeight)
  const canvas=document.createElement('canvas')
  canvas.width=64;canvas.height=100
@@ -46,6 +51,7 @@ export function createFootprints(T,scene,city,snow){
  let index=0
  return (state,dt,winter)=>{
   tracks(state,dt,winter)
+  state.snowHeight=snowHeight
   for(const p of pool){
    p.age+=dt
    p.mesh.visible=winter&&!state.map&&p.age<8

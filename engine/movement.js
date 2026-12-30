@@ -1,3 +1,4 @@
+import {catchLadder,climb} from './rooftops.js'
 import {bonuses,stamina} from './drinks.js'
 import {approaches} from '../characters/pedestrians.js'
 import {focus} from '../world/locations.js'
@@ -11,9 +12,10 @@ export function createState(){
  return state
 }
 export function move(state,dt,people=[]){
+ if(climb(state,dt))return
  let {x,y,keys,tick}=state
- const personAt=(a,b)=>people.length&&(state.interior?.height(a,b)??ground(a,b))<1.6&&people.find(p=>approaches(p,x,y,a,b))
- const wall=state.interior?.blocked??blocked
+ const personAt=(a,b)=>!state.roof&&people.length&&(state.interior?.height(a,b,state.elevation)??ground(a,b))<1.6&&people.find(p=>approaches(p,x,y,a,b))
+ const wall=state.roof?state.roof.blocked:state.interior?.blocked?(a,b,x,y)=>state.interior.blocked(a,b,x,y,state.elevation):blocked
  const collides=(a,b)=>wall(a,b,x,y)||personAt(a,b)
  let k=(a,b)=>keys[a]||keys[b]||0
  const turn=k('KeyE')-k('KeyQ')
@@ -27,7 +29,7 @@ export function move(state,dt,people=[]){
  // Keep each movement shorter than a tread, including sprinting at low FPS.
  const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.12))
  for(let i=0;i<count;i++){
-  const [a,b]=state.interior?[x+dx/count,y+dy/count]:curb(x+dx/count,y+dy/count)
+  const [a,b]=state.roof||state.interior?[x+dx/count,y+dy/count]:curb(x+dx/count,y+dy/count)
   const person=personAt(a,b)
   if(person){
    // Project a glancing step onto the tangent instead of sliding on world axes.
@@ -62,13 +64,17 @@ export function move(state,dt,people=[]){
  const previous=Math.floor(tick/Math.PI)
  stamina(state,dt,running,moving,effect)
  if(moving)tick+=Math.PI*distance/(running?3.2:2.1)
- const elevation=state.interior?(state.interior.height?.(x,y)??0):ground(x,y)
+ const elevation=state.roof?state.roof.height:state.interior?(state.interior.height?.(x,y,state.elevation)??0):ground(x,y)
  let velocity=state.jumpVelocity||0
- if(state.jumpRequested&&!state.jumpHeight&&!state.map)velocity=6*Math.sqrt(1+effect.jump/100)
+ if(state.jumpRequested&&!state.jumpHeight&&!state.map){
+  velocity=6*Math.sqrt(1+effect.jump/100)
+  state.coffeeJump=!!(state.effects?.raf||state.effects?.tonic)
+ }
  state.jumpRequested=false
  const height=(state.jumpHeight||0)+(state.elevation??elevation)-elevation
  state.jumpHeight=velocity||state.jumpHeight?Math.max(0,height+velocity*dt-10*dt*dt):0
  state.jumpVelocity=state.jumpHeight?velocity-20*dt:0
  const footfall=!state.jumpHeight&&Math.floor(tick/Math.PI)>previous
  Object.assign(state,{x,y,tick,moving,running,footfall,elevation})
+ if(state.jumpHeight)catchLadder(state)
 }

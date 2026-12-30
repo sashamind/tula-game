@@ -112,7 +112,6 @@ function busModel(T){
 export function arrival(T,scene,state,done){
  const layer=document.querySelector('#arrival')
  const card=layer.querySelector('section'),next=layer.querySelector('#introNext')
- const start=layer.querySelector('#introStart')
  const skip=layer.querySelector('#introSkip')
  const grid=new T.Group()
  grid.position.set(27.5,0,-17.5);grid.rotation.y=-Math.atan2(north,east)
@@ -159,12 +158,9 @@ export function arrival(T,scene,state,done){
  next.onclick=advance
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  if(reduced)time=duration
- start.hidden=reduced
- start.onclick=()=>{start.hidden=true}
- if(!reduced)start.focus({preventScroll:true})
  return dt=>{
   const before=time
-  if(start.hidden&&!document.hidden)time=Math.min(duration,time+dt)
+  if(!document.hidden)time=Math.min(duration,time+dt)
   for(const [cue,id] of [[drive+2.35,'brake'],[drive+3,'doors'],[drive+5.45,'shut']]){
    if(before<cue&&time>=cue)state.sound?.(id)
   }
@@ -196,6 +192,6 @@ export function arrival(T,scene,state,done){
   const r=-2.72+.47*approach+(finalAngle-2*Math.PI+2.25)*turn
   const pitch=.88+.2*approach+.17*Math.sin(Math.PI*turn)+(finalPitch-1.08)*turn
   if(time===duration&&!step){grid.visible=false;advance()}
-  return {waiting:!start.hidden,actor:frame,view:{x:cx,y:cy,r,pitch,elevation:0,w:width/factor*(1-settle)+20*settle}}
+  return {waiting:false,actor:frame,view:{x:cx,y:cy,r,pitch,elevation:0,w:width/factor*(1-settle)+20*settle}}
  }
 }

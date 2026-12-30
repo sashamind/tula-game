@@ -55,7 +55,8 @@ export function fittings(T,scene){
     // Ceiling fixtures on the camera side otherwise float across the room.
     const inFront=(a-x)*ray.direction.x+(y-b)*ray.direction.z
     part.hidden=ray.intersectsBox(bounds)||(lo>4&&inFront>(part.hidden?-.15:.12))
-    const target=part.hidden?0:1
+    if(part.walkableTop&&height(x,y)>=part.walkableTop-.3)part.hidden=false
+   const target=part.hidden?0:1
     if(part.opacity===target)continue
     part.opacity=first?target:part.opacity+(target-part.opacity)*(1-Math.exp(-dt*17))
     if(Math.abs(part.opacity-target)<.015)part.opacity=target

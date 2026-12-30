@@ -1,3 +1,4 @@
+import {fireEscapes,roofs} from './rooftops.js'
 import {parkSpot} from './snowman.js'
 import {snowballs,snowFriends} from './snowballs.js'
 import {tennisPlayer} from './tableTennis.js'
@@ -36,6 +37,7 @@ import {createScene} from './scene.js'
 import {move,createState} from './movement.js'
 import {syncView} from './camera.js'
 import {bindInput} from './input.js'
+import {welcome,savedCharacter,characterKey} from '../ui/welcome.js'
 import {createPlayer} from '../characters/player.js'
 import {focus,showMural} from '../world/locations.js'
 import {createTraffic} from '../traffic.js'
@@ -47,7 +49,7 @@ import {interactions} from '../ui/interactions.js'
 const musicEnabled=bindMusic()
 const world=createScene(T)
 const {scene,camera,renderer}=world
-const draw=createPlayer(T,world)
+let draw
 const state=createState()
 const audio=createFootsteps()
 state.sound=audio.play
@@ -60,7 +62,9 @@ async function startCity(g){
  const traffic=createTraffic(T,scene)
  scene.add(g.scene);g.scene.traverse(o=>{if(o.name.includes("Навес")||o.userData.name?.includes("Навес"))canopy=o;if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.side=T.DoubleSide}});renderer.shadowMap.needsUpdate=true
  const updateDaylight=createDaylight(T,world,g.scene,traffic.setLights)
+ fireEscapes(T,scene)
  const trim=roofTrim(T,scene,g.scene)
+ if(location.hash==='#start')history.replaceState(null,'',location.href.split('#')[0])
  let fresh=!location.hash
  try{fresh=fresh&&needsArrival(localStorage)}catch{}
  const story=touristStory()
@@ -91,9 +95,21 @@ async function startCity(g){
   intro=null
   bindInput(state,interaction,renderer.domElement)
  }
- if(fresh){
-  intro=arrival(T,scene,state,control)
- }else control()
+ function begin(character){
+  draw=createPlayer(T,world,character)
+  if(fresh)intro=arrival(T,scene,state,control)
+  else control()
+ }
+ if(!location.hash){
+  let time=0
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  intro=dt=>{
+   if(!reduced)time+=dt
+   return {actor:{visible:false,x:0,y:0,elevation:0,heading:0,tick:0},view:{
+    x:-105,y:-47,elevation:4,w:145,r:.54+.15*Math.sin(time*.065),pitch:.69}}
+  }
+  welcome(T,world,!fresh,begin)
+ }else begin(savedCharacter()??'boy')
  const updateEnergy=energyDisplay(state)
  let restarting=false
  const restart=document.querySelector('#restart')
@@ -101,7 +117,7 @@ async function startCity(g){
  document.querySelector('#confirmRestart').onclick=()=>{
   restarting=true
   try{
-   for(const key of [introKey,streetKey,pressKey,'gorod-t.position.v1','gorod-t.tourist.v1','gorod-t.wallet.v1','tula.progress.v1']){
+   for(const key of [introKey,characterKey,streetKey,pressKey,'gorod-t.position.v1','gorod-t.tourist.v1','gorod-t.wallet.v1','tula.progress.v1']){
     localStorage.removeItem(key)
    }
   }catch{
@@ -113,9 +129,9 @@ async function startCity(g){
   location.reload()
  }
  // Explicit preview locations keep their own start and leave the save intact.
- if(!/^#(?:[0-9]|m[23]?|oktava(?:-yard|-windows|-books|-lab|-coffee|-glass|-foyer|-stairs|-upstairs|-museum)?|noir(?:-surf|-grp|-front)?|souvenirs|corner|kasha|snowman|snow|tennis|eco|drive|radio|couriers|press|bins|lane|tram|v|test)$/.test(location.hash)){
+ if(!/^#(?:[0-9]|m[23]?|oktava(?:-yard|-windows|-books|-lab|-coffee|-glass|-foyer|-stairs|-upstairs|-museum)?|noir(?:-moai|-surf|-surf-up|-grp|-stairs|-end|-front|-yard|-street)?|souvenirs|corner|ladder[12]|kasha|snowman|snow|tennis|eco|drive|radio|couriers|press|bins|lane|tram|v|test)$/.test(location.hash)){
   const persist=rememberPosition(state)
-  const save=()=>{if(!restarting&&!intro&&!state.interior&&!state.driving)persist()}
+  const save=()=>{if(!restarting&&!intro&&!state.interior&&!state.driving&&!state.roof)persist()}
   setInterval(save,1000)
   window.addEventListener('pagehide',save)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
@@ -125,6 +141,10 @@ async function startCity(g){
  if(location.hash==='#snow')Object.assign(state,outside(54.6,20),{r:-2.13,w:24,pitch:.85})
  if(location.hash==='#tennis')Object.assign(state,outside(71.7,22.4),{r:2.58,w:13,pitch:.85})
  if(location.hash==='#eco')Object.assign(state,outside(12.8,37.5),{r:2.27,w:16,pitch:.68})
+ if(/^#ladder[12]$/.test(location.hash)){
+  const roof=roofs[Number(location.hash.at(-1))-1]
+  Object.assign(state,roof.base,{r:roof.angle,w:24,pitch:.5,heading:Math.PI+roof.angle,elevation:0})
+ }
  if(location.hash==='#kasha')Object.assign(state,outside(31,14.55),{r:-1.73,w:29,pitch:.86})
  if(location.hash==='#corner'){
   const [x,y]=blockPoint(15.15,21.25)
@@ -179,13 +199,28 @@ async function startCity(g){
   const [x,y,r,w]=preview
   Object.assign(state,{x,y,r,w,heading:Math.PI+r,pitch:y>20?.36:.44})
  }
+ if(['#noir-yard','#noir-street'].includes(location.hash)){
+  const street=location.hash==='#noir-street'
+  const {x,y,elevation}=noir.points[street?6:0]
+  Object.assign(state,{x,y,elevation,r:1+(street?Math.PI:0),w:16,pitch:.42})
+ }
  if(location.hash==='#noir-front'){
   const {x,y,elevation}=noir.points.find(p=>p.title==='Войти · GRP')
   Object.assign(state,{x,y,elevation,r:1.01,w:16,pitch:.42})
  }
  if(location.hash==='#noir')noir.enter(0)
  if(location.hash==='#noir-surf')noir.enter(1)
+ if(location.hash==='#noir-moai'){
+  noir.enter(1)
+  Object.assign(state,{x:61.57,y:4.7,r:-1.64,w:14,pitch:.36,heading:Math.PI/2})
+ }
+ if(location.hash==='#noir-surf-up'){
+  noir.enter(1)
+  Object.assign(state,{x:60,y:9,elevation:2.8,r:.12,w:14,pitch:.68})
+ }
  if(location.hash==='#noir-grp')noir.enter(2)
+ if(location.hash==='#noir-end'){noir.enter(0);Object.assign(state,{x:8,y:11.75,r:Math.PI+.24,w:21,pitch:.55,heading:0})}
+ if(location.hash==='#noir-stairs'){noir.enter(2);Object.assign(state,{x:86.6,y:9.58,r:Math.PI-.08,w:16,pitch:.65,heading:0})}
  startAnalytics()
  let wasMap=false,wasDriving=false,wasInside=false,wasCafe=false
  let clock=new T.Clock()
@@ -227,7 +262,8 @@ async function startCity(g){
   traffic(opening?.waiting?0:dt)
   updateSnow(dt,!!opening)
   pedestrians(dt,state)
-  draw(opening?.actor??state)
+  if(draw)draw(opening?.actor??state)
+  else {renderer.clear();renderer.render(scene,camera)}
   if(!opening)interaction.update()
   requestAnimationFrame(frame)
  }

@@ -1,5 +1,5 @@
 import {outfit} from './outfit.js'
-export function createPlayer(T,{scene,camera,renderer,sun,sky}){
+export function createPlayer(T,{scene,camera,renderer,sun,sky},character){
 // Draw the occlusion mask against the city's depth before the hero writes any depth.
 const actors=new T.Scene(),hero=new T.Group(),mask=new T.Scene()
 const keyLight=sun.clone()
@@ -7,7 +7,7 @@ keyLight.castShadow=false
 const fill=sky.clone(),neutral=new T.Color(0xffffff)
 actors.add(hero,keyLight,keyLight.target,fill)
 renderer.autoClear=false
-const {parts,animate}=outfit(T,hero)
+const {parts,animate}=outfit(T,hero,character)
 // Match the average pedestrian height with the cap on.
 hero.scale.setScalar(.86)
 const ring=new T.Mesh(new T.RingGeometry(1,1.22,40),new T.MeshBasicMaterial({color:0xfffa51,depthWrite:false,depthTest:false,transparent:true,fog:false}))

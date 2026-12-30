@@ -6,6 +6,9 @@ export function seasonAt(date){
 }
 
 const foliage=new Set(['769537','53824a','398061','92ab44','568546','bba832','538438','568847'])
+export function gameSeason(preview){
+ return ['spring','summer','autumn','winter'].includes(preview)?preview:seasonAt(new Date())
+}
 const winterGround={
  '76964c':0xcbdde9,bcb8ad:0xc6d1de,aaa39a:0xb1bfca,
  ccbdac:0xb6c8da,'91b461':0xcbdde9,e6d3ad:0xbacddd,e0d3bd:0x98acbf,
@@ -129,7 +132,7 @@ export function createWeather(T,{scene,camera,renderer},city,trim,square){
   const now=Math.floor(Date.now()/60000)
   if(minute!==now){
    minute=now
-   const next=['spring','summer','autumn','winter'].includes(preview)?preview:seasonAt(new Date())
+   const next=gameSeason(preview)
    if(next!==season){season=next;paint(season);square.visible=trim.visible=season==='winter'}
   }
   state.winter=season==='winter'

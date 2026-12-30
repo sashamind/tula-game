@@ -38,3 +38,19 @@ test('Кузов в пределах асфальта даже при подру
   assert.ok(busWest-half>1.35+1.02)
  }
 })
+
+test('Выбор персонажа фиксируется до сброса, даже если вступление прервано',async()=>{
+ const {savedCharacter,chooseCharacter,characterKey}=await import('../ui/welcome.js')
+ const data=new Map()
+ const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}
+ assert.equal(savedCharacter(storage),null)
+ assert.equal(chooseCharacter('girl',storage),'girl')
+ assert.equal(needsArrival(storage),true)
+ assert.equal(chooseCharacter('boy',storage),'girl')
+ data.set(introKey,'1')
+ assert.equal(needsArrival(storage),false)
+ assert.equal(savedCharacter(storage),'girl')
+ data.delete(characterKey)
+ data.delete(introKey)
+ assert.equal(chooseCharacter('boy',storage),'boy')
+})

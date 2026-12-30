@@ -17,10 +17,22 @@ if(gameRoot&&(location.pathname===gameRoot||location.pathname===gameRoot+'index.
 </script>
 <!--styles-->
 <main id="loading" role="status"><b>Город Т</b><progress></progress><span>Загружаем квартал…</span></main>
+<div id="welcome" hidden>
+ <canvas aria-hidden="true"></canvas>
+ <div class="welcome-content">
+  <h1>Город <span>Т</span></h1>
+  <fieldset>
+   <legend>Выбери персонажа</legend>
+   <label><input type="radio" name="hero" value="boy" checked><span><canvas width="320" height="400"></canvas>Парень</span></label>
+   <label><input type="radio" name="hero" value="girl"><span><canvas width="320" height="400"></canvas>Девушка</span></label>
+  </fieldset>
+  <button id="introStart">Начать игру</button>
+ </div>
+</div>
 <div id="arrival" hidden>
  <button id="introSkip">Пропустить</button>
  <div class="arrival-title"><small>ГОРОД Т</small><strong>Проспект Ленина</strong></div>
- <button id="introStart">Начать игру</button>
+
  <section hidden aria-live="polite"><small></small><h2></h2><p></p><button id="introNext">Дальше</button></section>
 </div>
 <header><b>Город Т</b>　<time id="tulaTime" title="Время в Туле"></time>　<span id="loc">Загрузка квартала…</span><span hidden>　<span id="fxHint">G · выключить эффекты</span><span id="stepHint">H · выключить шаги</span>　<span id="musicHint">N · выкл. музыку</span></span></header>
