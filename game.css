@@ -179,7 +179,9 @@ button,#prompt{cursor:pointer}
  #arrival h2{font-size:17px;margin:3px 0}
  #arrival p{font-size:13px;margin-bottom:8px}
 }
-#introStart{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#ffcb65;color:#152830;min-width:170px}
+#introStart{background:#ffcb65;color:#152830;width:100%;border:0;border-radius:16px;font:750 18px system-ui;min-height:54px;box-shadow:0 4px 0 #c88b32;transition:background .2s}
+#introStart:hover{background:#ffda8a}
+#introStart:active{transform:translateY(3px);box-shadow:none}
 #introStart[hidden]{display:none}
 
 #interaction .press-date{color:#ffcb65;letter-spacing:1.6px;text-transform:uppercase}
@@ -220,3 +222,30 @@ button,#prompt{cursor:pointer}
 #snowReply{position:fixed;transform:translate(-50%,-100%);background:#fffaf0;color:#152830;font-weight:600;padding:7px 12px;border-radius:12px 12px 12px 2px;pointer-events:none;white-space:nowrap}
 #snowThrow{position:fixed;right:var(--r);bottom:calc(var(--b) + 82px);touch-action:none;user-select:none;-webkit-touch-callout:none}
 @media (pointer:fine) and (min-width:800px){#snowThrow{display:none}}
+
+#welcome:not([hidden]){position:fixed;inset:0;z-index:7;display:grid;place-items:center;overflow:auto;isolation:isolate;background:radial-gradient(ellipse at center,#10242e99,#081b29b8);backdrop-filter:blur(3px);transition:opacity 1s ease}
+#welcome>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2;visibility:hidden}
+#welcome.leaving{opacity:0;pointer-events:none}
+#welcome.leaving>canvas{visibility:visible;filter:blur(3px) brightness(.39)}
+.welcome-content{text-align:center;width:min(370px,88vw,58dvh);padding:20px 0 26px;transition:opacity .42s,transform .7s}
+.leaving .welcome-content{opacity:0;transform:translateY(-14px)}
+#welcome h1{font:900 min(86px,20vw,13dvh)/1 system-ui;letter-spacing:-.022em;margin:0 0 min(4dvh,34px);text-shadow:0 5px 25px #081b2977}
+#welcome h1 span{color:#ffcb65}
+#welcome fieldset[hidden]{display:none}
+#welcome fieldset{display:flex;gap:14px;padding:0;border:0;margin:0 0 min(4dvh,30px);min-width:0}
+#welcome legend{width:100%;padding:0 0 16px;font:600 16px system-ui}
+#welcome label{position:relative;flex:1;cursor:pointer;min-width:0}
+#welcome input{position:absolute;opacity:0}
+#welcome label span{display:block;position:relative;background:#152830eb;border:3px solid #ffffff50;border-radius:20px;overflow:hidden;padding-bottom:12px;font:650 16px system-ui;transition:.2s}
+#welcome label canvas{width:100%;height:auto;margin-bottom:9px;pointer-events:none}
+#welcome label:hover span{transform:translateY(-3px)}
+#welcome input:focus-visible+span,#introStart:focus-visible{outline:3px solid white;outline-offset:4px}
+#welcome input:checked+span{background:#ffcb65;border-color:#ffcb65;color:#152830}
+#welcome input:checked+span:after{content:'✓';position:absolute;top:9px;right:9px;border-radius:50%;width:26px;line-height:26px;background:#152830;color:#ffcb65}
+@media(max-height:500px) and (orientation:landscape){
+ .welcome-content{width:min(86vw,600px);display:grid;grid-template-columns:1fr 1fr;gap:18px 30px;align-items:center;padding:10px 0}
+ #welcome fieldset{grid-area:1/2/3/3;margin:0}
+ #welcome h1{align-self:end;margin:0}
+ #introStart{align-self:start}
+}
+@media(prefers-reduced-motion:reduce){#welcome:not([hidden]),.welcome-content,#welcome label span{transition:none}}
