@@ -6,17 +6,7 @@ export function winterSquare(T){
  group.name='Площадь Ленина · зимний городок'
  group.position.set(x,.18,-y)
  group.rotation.y=-Math.atan2(north,east)
- const solid=[],lit=[],tau=2*Math.PI
- // Batch static decorations by lighting model, including every bulb.
- function add(shape,color,x,h,z,light=false,angle=0){
-  shape.rotateY(angle).translate(x,h,z)
-  const c=new T.Color(color).convertSRGBToLinear(),p=shape.attributes.position
-  const batch=light?lit:solid
-  for(let i=0;i<(shape.index?.count??p.count);i++){
-   const j=shape.index?shape.index.getX(i):i
-   batch.push(p.getX(j),p.getY(j),p.getZ(j),c.r,c.g,c.b)
-  }
- }
+ const {add,finish,tau,solid,lit}=decorations(T,group)
  const gold=0xffdb83,white=0xfff9d9,blue=0x245484
  const box=(x,h,z,w,height,d,c,light=false)=>add(new T.BoxGeometry(w,height,d),c,x,h,z,light)
  const bulb=(x,h,z,r,c)=>add(new T.OctahedronGeometry(r),c,x,h,z,true)
@@ -98,13 +88,62 @@ export function winterSquare(T){
  box(18,2,-78,25,4,7,blue)
  box(18,4.15,-78,26,.42,8,0xe8f5ff)
  for(let i=-4;i<=4;i++)box(18+i*2.6,2.2,-74.45,2,1.8,.1,gold,true)
- for(const data of [solid,lit]){
-  const geo=new T.BufferGeometry(),buf=new T.InterleavedBuffer(new Float32Array(data),6)
-  geo.setAttribute('position',new T.InterleavedBufferAttribute(buf,3,0))
-  geo.setAttribute('color',new T.InterleavedBufferAttribute(buf,3,3))
-  const Material=data===lit?T.MeshBasicMaterial:T.MeshLambertMaterial
-  if(data===solid)geo.computeVertexNormals()
-  group.add(new T.Mesh(geo,new Material({vertexColors:true})))
+ return finish()
+}
+
+function decorations(T,group){
+ const solid=[],lit=[],tau=2*Math.PI
+ // Batch static decorations by lighting model, including every bulb.
+ function add(shape,color,x,h,z,light=false,angle=0){
+  shape.rotateY(angle).translate(x,h,z)
+  const c=new T.Color(color).convertSRGBToLinear(),p=shape.attributes.position
+  const batch=light?lit:solid
+  for(let i=0;i<(shape.index?.count??p.count);i++){
+   const j=shape.index?shape.index.getX(i):i
+   batch.push(p.getX(j),p.getY(j),p.getZ(j),c.r,c.g,c.b)
+  }
  }
- return group
+ return {add,tau,solid,lit,finish(){
+   for(const data of [solid,lit]){
+    const geo=new T.BufferGeometry(),buf=new T.InterleavedBuffer(new Float32Array(data),6)
+    geo.setAttribute('position',new T.InterleavedBufferAttribute(buf,3,0))
+    geo.setAttribute('color',new T.InterleavedBufferAttribute(buf,3,3))
+    const Material=data===lit?T.MeshBasicMaterial:T.MeshLambertMaterial
+    if(data===solid)geo.computeVertexNormals()
+    group.add(new T.Mesh(geo,new Material({vertexColors:true})))
+   }
+   return group
+ }}
+}
+
+export const treeSpot=blockPoint(54.3,220.5)
+export function courtyardTree(T){
+ const tree=new T.Group()
+ tree.name='Учётный · ёлка во Дворе'
+ tree.position.set(treeSpot[0],.17,-treeSpot[1])
+ tree.rotation.y=-Math.atan2(north,east)
+ const {add,finish,tau}=decorations(T,tree)
+ const snow=0xdde8f1
+ for(let i=0;i<12;i++){
+  const a=i*tau/12,h=.5+.045*Math.sin(i*4)
+  add(new T.BoxGeometry(.21,h,.08),i%2?0xa35e40:0x87432e,.37*Math.sin(a),h/2,.37*Math.cos(a),false,a)
+ }
+ add(new T.CylinderGeometry(.42,.4,.075,12),snow,0,.51,0)
+ add(new T.CylinderGeometry(.055,.105,2.4,8),0x5e3b27,0,1.58,0)
+ for(let i=0;i<7;i++){
+  const r=.83-i*.096,y=.75+i*.32
+  add(new T.ConeGeometry(r,.83,11),i%2?0x22543c:0x1c4938,0,y+.34,0,false,i)
+  for(let j=0;j<11;j++){
+   const a=j*tau/11+i,x=Math.sin(a)*r,z=Math.cos(a)*r
+   const branch=new T.ConeGeometry(.21*r,.84*r,5).rotateX(1.95)
+   add(branch,[0x346549,0x245d41,0x43734c][(i+j)%3],x*.68,y+.05,z*.68,false,a)
+   if((j+2*i)%4===0)add(new T.IcosahedronGeometry(.15).scale(r,.27,r*1.6),snow,x*.69,y+.19*r,z*.69,false,a)
+   if(j%3===0)add(new T.IcosahedronGeometry(.077),[0xcf3930,0xffb54a,0xd3e0e8][(i+j/3)%3],x*.96,y+.04,z*.96)
+  }
+  for(let j=0;j<22-i*2;j++){
+   const a=tau*j/(22-i*2)+i,radius=r*.94+.02
+   add(new T.OctahedronGeometry(.032),j%3?0xffdd85:0xfff6d8,radius*Math.sin(a),y+.08+.08*Math.sin(3*a),radius*Math.cos(a),true)
+  }
+ }
+ return finish()
 }

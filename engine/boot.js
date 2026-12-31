@@ -1,3 +1,4 @@
+import {shoppingCentres} from './malls.js'
 import {fireEscapes,roofs} from './rooftops.js'
 import {parkSpot} from './snowman.js'
 import {snowballs,snowFriends} from './snowballs.js'
@@ -24,7 +25,7 @@ import {createArch} from './arch.js'
 import {sidewalkPoints} from '../ui/sidewalk.js'
 import {createPedestrians,stops} from '../characters/pedestrians.js'
 import {roofTrim} from './roofTrim.js'
-import {winterSquare} from './winterSquare.js'
+import {winterSquare,courtyardTree,treeSpot} from './winterSquare.js'
 import {createWeather} from './weather.js'
 import {bindMusic} from '../audio/ambient.js'
 import {createFootsteps} from '../audio/footsteps.js'
@@ -61,6 +62,7 @@ async function startCity(g){
  if(staticTram)staticTram.visible=false
  const traffic=createTraffic(T,scene)
  scene.add(g.scene);g.scene.traverse(o=>{if(o.name.includes("Навес")||o.userData.name?.includes("Навес"))canopy=o;if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.side=T.DoubleSide}});renderer.shadowMap.needsUpdate=true
+ shoppingCentres(T,g.scene)
  const updateDaylight=createDaylight(T,world,g.scene,traffic.setLights)
  fireEscapes(T,scene)
  const trim=roofTrim(T,scene,g.scene)
@@ -74,7 +76,9 @@ async function startCity(g){
  const pedestrians=createPedestrians(T,scene,[...friends,opponent,story.person,story.friend,...street.guests],location.hash)
  const updateSnow=snowballs(T,world,g.scene,state,pedestrians.people,friends,street.snowman.point)
  const radioRider=pedestrians.people.find(p=>p.radio)
- const collisions=[...pedestrians.people,...street.obstacles]
+ const tree=courtyardTree(T)
+ scene.add(tree)
+ const collisions=[{x:treeSpot[0],y:treeSpot[1],collisionRadius:.95,get hidden(){return !tree.visible}},...pedestrians.people,...street.obstacles]
  const drive=driving(state,collisions)
  const walkObstacles=[...collisions,...drive.obstacles]
  const drawCar=carView(T,g.scene,drive.car)
@@ -129,7 +133,7 @@ async function startCity(g){
   location.reload()
  }
  // Explicit preview locations keep their own start and leave the save intact.
- if(!/^#(?:[0-9]|m[23]?|oktava(?:-yard|-windows|-books|-lab|-coffee|-glass|-foyer|-stairs|-upstairs|-museum)?|noir(?:-moai|-surf|-surf-up|-grp|-stairs|-end|-front|-yard|-street)?|souvenirs|corner|ladder[12]|kasha|snowman|snow|tennis|eco|drive|radio|couriers|press|bins|lane|tram|v|test)$/.test(location.hash)){
+ if(!/^#(?:[0-9]|m[23]?|oktava(?:-yard|-windows|-books|-lab|-coffee|-glass|-foyer|-stairs|-upstairs|-museum)?|noir(?:-moai|-surf|-surf-up|-grp|-stairs|-end|-front|-yard|-street)?|souvenirs|corner|tree|utug|gd|paradise|ladder[12]|kasha|snowman|snow|tennis|eco|drive|radio|couriers|press|bins|lane|tram|v|test)$/.test(location.hash)){
   const persist=rememberPosition(state)
   const save=()=>{if(!restarting&&!intro&&!state.interior&&!state.driving&&!state.roof)persist()}
   setInterval(save,1000)
@@ -144,6 +148,10 @@ async function startCity(g){
  if(/^#ladder[12]$/.test(location.hash)){
   const roof=roofs[Number(location.hash.at(-1))-1]
   Object.assign(state,roof.base,{r:roof.angle,w:24,pitch:.5,heading:Math.PI+roof.angle,elevation:0})
+ }
+ if(location.hash==='#tree'){
+  const [x,y]=blockPoint(56.5,222)
+  Object.assign(state,{x,y,r:1,w:14,pitch:.85,heading:-.57})
  }
  if(location.hash==='#kasha')Object.assign(state,outside(31,14.55),{r:-1.73,w:29,pitch:.86})
  if(location.hash==='#corner'){
@@ -221,6 +229,11 @@ async function startCity(g){
  if(location.hash==='#noir-grp')noir.enter(2)
  if(location.hash==='#noir-end'){noir.enter(0);Object.assign(state,{x:8,y:11.75,r:Math.PI+.24,w:21,pitch:.55,heading:0})}
  if(location.hash==='#noir-stairs'){noir.enter(2);Object.assign(state,{x:86.6,y:9.58,r:Math.PI-.08,w:16,pitch:.65,heading:0})}
+ let mallView={
+  "#utug":{x:-224,y:99,r:2.44,pitch:.29,w:72,elevation:5,title:"Утюг"},
+  '#gd':{x:128,y:-15,r:-1.15,pitch:.42,w:157,elevation:9,title:"Гостиный двор"},
+  '#paradise':{x:1,y:-74,r:-1.91,pitch:.42,w:88,elevation:6,title:"Парадиз"}
+ }[location.hash]
  startAnalytics()
  let wasMap=false,wasDriving=false,wasInside=false,wasCafe=false
  let clock=new T.Clock()
@@ -253,9 +266,11 @@ async function startCity(g){
   drawCar(state)
   updateEnergy()
   audio.update(opening?.actor??state,musicEnabled()&&!opening?radioRider:null,state.driving?drive.car:null)
-  syncView(opening?.view??state,camera,canopy)
+  if(mallView&&(state.moving||state.map||state.manual||state.jumpHeight))mallView=null
+  syncView(mallView??opening?.view??state,camera,canopy)
   updateFog(state)
   updateWeather(state,dt)
+  tree.visible=state.winter
   street.snowman.update(state.winter,dt)
   updateMapSky(state,dt)
   updateArch(state,dt)
