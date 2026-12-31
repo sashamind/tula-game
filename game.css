@@ -42,6 +42,11 @@ body::after{
  body>a{bottom:var(--b);right:var(--r);font-size:9px}
  body>canvas{position:fixed;inset:0;width:100% !important;height:100% !important;z-index:-1}
  body>a:not(.support){position:fixed;padding:3px 4px;line-height:12px}
+ body:has(#snowThrow:not([hidden])) #prompt{bottom:calc(var(--b) + 138px)}
+ @media (orientation:landscape) and (min-width:520px){
+  #mobile #snowThrow{width:88px}
+  body:has(#snowThrow:not([hidden])) #prompt{bottom:calc(var(--b) + 82px);right:calc(var(--r) + 100px);max-width:min(260px,calc(100vw - var(--l) - var(--r) - 265px))}
+ }
  #prompt{position:fixed;bottom:calc(var(--b) + 80px);right:var(--r);left:auto;transform:none;
   box-sizing:border-box;max-width:min(260px,calc(100vw - var(--l) - var(--r) - clamp(104px,27vmin,136px) - 25px));
   min-height:44px;padding:12px;text-align:center;line-height:20px;overflow-wrap:anywhere}
