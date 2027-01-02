@@ -254,3 +254,7 @@ button,#prompt{cursor:pointer}
  #introStart{align-self:start}
 }
 @media(prefers-reduced-motion:reduce){#welcome:not([hidden]),.welcome-content,#welcome label span{transition:none}}
+#places .privacy{margin-top:8px;color:#e5edf0;font:14px/1.5 system-ui}
+#places .privacy summary{cursor:pointer;text-align:center;padding:12px 0;color:#ffcb65;font:600 14px/20px system-ui}
+#places .privacy p{margin:0 0 10px}
+#places.bag-only .privacy{display:none}
